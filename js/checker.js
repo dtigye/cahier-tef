@@ -1,0 +1,325 @@
+/* Cahier TEF offline checker — rule-based feedback for A1 French, no network or AI needed.
+   makeChecker(DAYS) -> { check(text, {dayId, kind, gender}), tasks }
+   Issue severities: error (fix it), check (probably wrong), accent (spelling), style. */
+var makeChecker = (function(){
+"use strict";
+var L = "\\p{L}";
+var B = "(?<![\\p{L}\\p{N}])";          // word start (not after a letter, digit or apostrophe)
+var E = "(?![\\p{L}\\p{N}])";            // word end
+var VOW = "aeiouyéèêëàâîïôûùœAEIOUYÉÈÊËÀÂÎÏÔÛÙŒ";
+var rx = function(src, flags){ return new RegExp(src, flags || "giu"); };
+var cap = function(s){ return s.charAt(0).toUpperCase() + s.slice(1); };
+var keepCase = function(orig, rep){ return /^[A-ZÀ-Ý]/.test(orig) ? cap(rep) : rep; };
+
+var AVOIR = { "je": "j'ai", "tu": "tu as", "il": "il a", "elle": "elle a", "on": "on a", "nous": "nous avons", "vous": "vous avez", "ils": "ils ont", "elles": "elles ont" };
+var SUBJ_BE = "(je suis|tu es|il est|elle est|on est|nous sommes|vous êtes|ils sont|elles sont)";
+var BE_FORMS = ["suis","es","est","sommes","êtes","sont"];
+var LANGS = "français|anglais|espagnol|allemand|chinois|portugais|arabe|italien|igbo|yoruba|haoussa|hausa|tiv";
+var NAT_CAP = ["Français","Française","Anglais","Anglaise","Canadien","Canadienne","Nigérian","Nigériane","Nigerian","Nigeriane","Ghanéen","Ghanéenne","Américain","Américaine","Espagnol","Espagnole","Allemand","Allemande","Igbo","Yoruba","Haoussa","Hausa","Tiv","Arabe","Chinois","Chinoise","Italien","Italienne","Portugais","Portugaise","Belge","Suisse","Camerounais","Camerounaise","Sénégalais","Sénégalaise","Ivoirien","Ivoirienne","Marocain","Marocaine"];
+var MASC_PLACES = "Canada|Nigeria|Nigéria|Ghana|Sénégal|Cameroun|Manitoba|Nouveau-Brunswick|Japon|Maroc|Mexique|Brésil|Togo|Bénin|Niger|Mali|Kenya|Royaume-Uni|Québec";
+var FEM_PLACES = "France|Belgique|Suisse|Ontario|Alberta|Afrique|Europe|Angleterre|Italie|Espagne|Allemagne|Chine|Inde|Colombie-Britannique|Nouvelle-Écosse|Saskatchewan|Côte d'Ivoire|Amérique du Nord|Amérique";
+var JOBS = "étudiant|étudiante|ingénieur|ingénieure|infirmier|infirmière|médecin|comptable|enseignant|enseignante|avocat|avocate|professeur|professeure|vendeur|vendeuse|chauffeur|informaticien|informaticienne|directeur|directrice|banquier|banquière|cuisinier|cuisinière|secrétaire|journaliste|pharmacien|pharmacienne|technicien|technicienne|fermier|fermière|commerçant|commerçante";
+var DAYS_MONTHS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche","Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+var PRON_SKIP = ["ne","n'","me","te","se","m'","t'","s'","le","la","les","l'","lui","leur","y","en","nous","vous"];
+var NOT_VERB = ["aussi","deux","trois","tous","toutes","et","avec","mêmes","même","ensemble","non","oui","à","au","aux","en","chez","pour","de","du","des","un","une","dans","sur","ou","mais","qui","que"];
+var ACCENTS = {
+  etudiant:"étudiant", etudiante:"étudiante", etudiants:"étudiants", etudier:"étudier", etudie:"étudie", etudies:"étudies", etudions:"étudions", etudiez:"étudiez",
+  ecole:"école", tres:"très", francais:"français", francaise:"française", deja:"déjà", apres:"après", frere:"frère", freres:"frères", mere:"mère", pere:"père",
+  telephone:"téléphone", cafe:"café", etre:"être", garcon:"garçon", lecon:"leçon", nigerian:"nigérian", nigeriane:"nigériane", ingenieur:"ingénieur",
+  reunion:"réunion", interessant:"intéressant", interessante:"intéressante", numero:"numéro", enchante:"enchanté", enchantee:"enchantée",
+  ecouter:"écouter", ecoute:"écoute", ecoutes:"écoutes", ecrire:"écrire", ecris:"écris", tele:"télé", eleve:"élève", americain:"américain", americaine:"américaine",
+  ghaneen:"ghanéen", senegalais:"sénégalais", voila:"voilà", hopital:"hôpital", theatre:"théâtre", pret:"prêt", prete:"prête", fete:"fête", bientot:"bientôt",
+  cote:"côté", cinema:"cinéma", deuxieme:"deuxième", troisieme:"troisième", premiere:"première", prefere:"préfère", preferer:"préférer", reveille:"réveille",
+  decembre:"décembre", fevrier:"février", aout:"août", metro:"métro", eglise:"église", universite:"université", reponse:"réponse", probleme:"problème",
+  ete:"été", fenetre:"fenêtre", celibataire:"célibataire", marie:null, televison:"télévision", television:"télévision", etats:"États", etranger:"étranger",
+  diner:"dîner", dejeuner:"déjeuner", petit_dejeuner:"petit-déjeuner", tot:"tôt", meme:"même", leve:"lève", lever:"lever", deux:"deux"
+};
+var EXTRA_GENDER = { voiture:"f", ville:"f", école:"f", université:"f", banque:"f", rue:"f", chose:"f", personne:"f", semaine:"f", année:"f", heure:"f",
+  fois:"f", question:"f", réponse:"f", langue:"f", profession:"f", nationalité:"f", maison:"f", famille:"f", fille:"f", femme:"f", amie:"f", sœur:"f", mère:"f",
+  travail:"m", bureau:"m", livre:"m", chien:"m", chat:"m", ami:"m", frère:"m", père:"m", fils:"m", mari:"m", pays:"m", examen:"m", professeur:"m", jour:"m",
+  mois:"m", an:"m", soir:"m", matin:"m", "week-end":"m", restaurant:"m", marché:"m", hôpital:"m", magasin:"m", rêve:"m", objectif:"m", cours:"m", français:"m",
+  anglais:"m", test:"m", téléphone:"m", ordinateur:"m", appartement:"m", métier:"m", collègue:"x", enfant:"x", comptable:"x", élève:"x", journaliste:"x", secrétaire:"x" };
+var EXTRA_ADJ = [["content","contente"],["prêt","prête"],["fatigué","fatiguée"],["étudiant","étudiante"],["intéressant","intéressante"],["occupé","occupée"],
+  ["heureux","heureuse"],["seul","seule"],["nouveau","nouvelle"],["beau","belle"],["vieux","vieille"],["bon","bonne"],["sportif","sportive"],["gentil","gentille"],
+  ["sérieux","sérieuse"],["américain","américaine"],["français","française"],["anglais","anglaise"],["nigérian","nigériane"],["ghanéen","ghanéenne"],
+  ["canadien","canadienne"],["mauvais","mauvaise"],["intelligent","intelligente"],["noir","noire"],["blanc","blanche"],["vert","verte"],["bleu","bleue"],
+  ["joli","jolie"],["marié","mariée"],["divorcé","divorcée"],["petit","petite"],["grand","grande"],["fort","forte"],["méchant","méchante"],["fier","fière"],
+  ["premier","première"],["dernier","dernière"],["prochain","prochaine"],["arrivé","arrivée"],["né","née"],["allé","allée"],["parti","partie"],["venu","venue"],
+  ["infirmier","infirmière"],["ingénieur","ingénieure"],["enseignant","enseignante"],["avocat","avocate"],["vendeur","vendeuse"],["délicieux","délicieuse"],
+  ["important","importante"],["libre","libre"],["disponible","disponible"],["calme","calme"],["organisé","organisée"],["souriant","souriante"]];
+var DETECT = {
+  greet: [/(?:^|[\s"«])(bonjour|bonsoir|salut|cher|chère)(?![\p{L}])/iu, "A greeting (Bonjour / Salut / Cher …)"],
+  close: [/(à bientôt|cordialement|merci|bisous|à samedi|à dimanche|à demain|bonne journée)/iu, "A closing (Merci / À bientôt / Cordialement)"],
+  name: [/m'appelle|mon nom est|mon prénom/iu, "Your name (Je m'appelle …)"],
+  job: [/(je suis|j'étudie|je travaille|je suis étudiant)/iu, "What you do (Je suis … / Je travaille …)"],
+  live: [/habite|j'habite|je vis/iu, "Where you live (J'habite à …)"],
+  langs: [/parle/iu, "Languages you speak (Je parle …)"],
+  why: [/parce que|parce qu'|pour (?:immigrer|habiter|travailler|vivre|le canada|aller)/iu, "Why (parce que … / pour …)"],
+  family: [/(père|mère|frère|sœur|soeur|fils|fille|femme|mari|enfant|parents|famille|grand-mère|grand-père|grands-parents|cousin)/iu, "Family members"],
+  indef: [/(?<![\p{L}'])(un|une|des)(?![\p{L}])/iu, "un / une / des"],
+  def: [/(?<![\p{L}'])(le|la|les|l')/iu, "le / la / les"],
+  time: [/heures?(?![\p{L}])|midi|minuit/iu, "Times (à … heures)"],
+  nous: [/(?<![\p{L}])nous\s+\p{L}+ons(?![\p{L}])|nous sommes/iu, "One sentence with nous (-ons)"],
+  vous: [/(?<![\p{L}])vous\s+\p{L}+(ez|êtes)(?![\p{L}])/iu, "One sentence with vous (-ez)"],
+  q: [/\?/u, "A question (?)"],
+  estceque: [/est-ce que|est-ce qu'/iu, "est-ce que"],
+  qword: [/(?<![\p{L}])(où|quand|comment|pourquoi|combien|qui|quel|quelle|quels|quelles)(?![\p{L}])/iu, "A question word (où, quand, comment …)"],
+  neg: [/(?<![\p{L}])(ne|n')\s*\p{L}*.*?(pas|jamais|plus|rien)(?![\p{L}])/iu, "A negative (ne … pas)"],
+  ilya: [/il y a/iu, "il y a"],
+  ilnya: [/il n'y a pas/iu, "il n'y a pas de"],
+  poss: [/(?<![\p{L}])(mon|ma|mes|ton|ta|tes|son|sa|ses|notre|nos|votre|vos|leur|leurs)(?![\p{L}])/iu, "Possessives (mon / ma / mes …)"],
+  refl: [/(?<![\p{L}])(me|te|se|m'|t'|s'|nous nous|vous vous)\s*(lève|lèves|lèvent|levons|levez|réveille|douche|lave|habille|brosse|dépêche|repose|couche|promène|appelle)/iu, "Reflexive verbs (je me lève …)"],
+  seq: [/(d'abord|ensuite|puis|enfin|après)/iu, "Sequencing words (d'abord, ensuite, enfin)"],
+  futur: [/(?<![\p{L}])(vais|vas|va|allons|allez|vont)\s+(?:me\s+|te\s+|se\s+|m'|t'|s')?\p{L}+(er|ir|re)(?![\p{L}])/iu, "Near future (je vais + infinitive)"],
+  freq: [/(toujours|souvent|parfois|quelquefois|rarement|jamais|tous les|chaque|fois par|d'habitude|en général)/iu, "Frequency words (souvent, toujours …)"],
+  depuis: [/depuis/iu, "depuis"], pendant: [/pendant/iu, "pendant"], dans: [/dans\s+(un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|\d+)\s+(an|ans|mois|semaine|semaines|jours?)/iu, "dans + time (dans six mois)"],
+  date: [/(?<![\p{L}])le\s+(\d{1,2}|premier|1er)\s+\p{L}+|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre/iu, "A date (le 14 mars)"],
+  bday: [/anniversaire/iu, "Your birthday (Mon anniversaire est …)"],
+  demo: [/(?<![\p{L}])(ce|cet|cette|ces)(?![\p{L}])/iu, "ce / cette / ces"],
+  money: [/dollars?|euros?|\$|€|nairas?/iu, "Prices (… dollars)"],
+  numwords: [/(vingt|trente|quarante|cinquante|soixante|quatre-vingt|cent|mille)/iu, "Numbers written in words"],
+  country: [/(?<![\p{L}])(au|en|aux)\s+\p{Lu}/u, "au / en / aux + country"],
+  nat: [/(canadien|nigérian|français|anglais|ghanéen|américain|camerounais|sénégalais|ivoirien|marocain|belge|suisse)/iu, "A nationality"],
+  hair: [/cheveux|yeux/iu, "Appearance (les cheveux, les yeux)"],
+  week: [/week-end|samedi|dimanche/iu, "The weekend"],
+  weather: [/il fait|il pleut|il neige|degrés/iu, "Weather (il fait …)"],
+  partitive: [/(?<![\p{L}])(du|de la|de l')\s/iu, "du / de la / de l'"],
+  transport: [/en (bus|voiture|train|avion|métro|taxi)|à (pied|vélo)|prends le/iu, "Transport (en bus, à pied …)"],
+  origin: [/viens d|viens du|viens des|originaire/iu, "Where you come from (Je viens de …)"],
+  duration: [/(prend|dure)\s|minutes|une heure/iu, "How long it takes"],
+  polite: [/pourriez|pouvez-vous|je voudrais|est-ce que je peux/iu, "Polite forms (Je voudrais / Pourriez-vous …)"],
+  directions: [/tout droit|à gauche|à droite|tourne|traverse/iu, "Directions (tout droit, à gauche …)"],
+  placeprep: [/à côté|en face|entre|près d|derrière|devant/iu, "Place words (à côté de, en face de …)"],
+  avail: [/disponible|le soir|le matin|samedi|lundi|mercredi/iu, "Your availability"],
+  level: [/débutant|débutante|niveau/iu, "Your level (débutant)"],
+  register: [/inscrire|inscription|m'inscrire/iu, "That you want to register"],
+  irre: [/(?<![\p{L}])(finis|finit|finissons|finissez|choisis|choisit|remplis|remplit|réussis|attends|attend|attendons|réponds|répond|vends|vend|entends|entend|perds|perd|descends|descend)(?![\p{L}])/iu, "-ir / -re verbs (finir, attendre …)"],
+  savoir: [/(?<![\p{L}])(sais|sait|savons|savez|savent)(?![\p{L}])/iu, "savoir (je sais …)"],
+  connaitre: [/connais|connaît|connait|connaissons|connaissez/iu, "connaître (je connais …)"],
+  dream: [/rêve|immigrer|m'installer|nous installer|s'installer/iu, "Your plan (immigrer, s'installer)"],
+  imper: [/(?:^|[.!:\n]\s*)(?:ne\s+)?\p{Lu}\p{Ll}+ez(?![\p{L}])/u, "Imperative (Lavez, Ajoutez …)"],
+  goal: [/tef|objectif|examen/iu, "Your goal (TEF Canada)"],
+  invite: [/chez moi|viens|venir/iu, "The invitation (Tu viens chez moi ?)"],
+  confirm: [/confirm|répond|dis-moi/iu, "Ask them to confirm"],
+  food: [/mange|repas|riz|poulet|gâteau|plat/iu, "What you will eat"],
+  home: [/maison|appartement|chambre/iu, "Your home"],
+  problem: [/trop (petit|grand)|taille|problème/iu, "The problem (trop petite, la taille …)"],
+  places: [/(?<![\p{L}])(au|à la|à l')\s+(marché|banque|poste|pharmacie|hôpital|supermarché|gare|aéroport|parc|bibliothèque|musée|magasin|cinéma|église|mosquée|travail|bureau|centre-ville)/iu, "Places (au marché, à la banque …)"]
+};
+var TASKS = {
+  w1d1:["greet","name","job","live","langs","why"], w1d2:["family","indef","def"], w1d3:["time","nous","vous"], w1d4:[["q",6],"estceque","qword",["neg",2]],
+  w1d5:["ilya","ilnya",["poss",3]], w1d6:["greet","name","close"], w1d7:["name","family","home",["q",2]],
+  w2d1:["bday","date"], w2d2:[["refl",5],["seq",3]], w2d3:[["demo",3],"numwords","money"], w2d4:["nat","country","job","langs"],
+  w2d5:["hair","job"], w2d6:["refl","time","week","greet"], w2d7:["date","time","food","confirm"],
+  w3d1:[["futur",3],["places",3]], w3d2:["origin","transport","duration"], w3d3:["weather","q","partitive","greet"], w3d4:["polite","date","problem",["q",2]],
+  w3d5:["invite","directions","placeprep"], w3d6:["register","level","avail",["q",3]], w3d7:[["futur",2],"transport","weather"],
+  w4d1:[["irre",5]], w4d2:["savoir","connaitre","dream","job"], w4d3:[["imper",4],"seq"], w4d4:["depuis","pendant","dans"],
+  w4d5:[["freq",5],"neg"], w4d6:["greet","goal","avail",["q",3]], w4d7:["name","freq",["q",3]]
+};
+
+function makeChecker(DAYS){
+  // ---- lexicon from the course vocabulary ----
+  var GENDER = {}, FEM_OF = {}, MASC_OF = {};
+  Object.keys(EXTRA_GENDER).forEach(function(k){ GENDER[k] = EXTRA_GENDER[k]; });
+  EXTRA_ADJ.forEach(function(p){ if(p[0]!==p[1]){ FEM_OF[p[0]] = p[1]; MASC_OF[p[1]] = p[0]; } });
+  var VOCAB_CORE = {};
+  (DAYS||[]).forEach(function(d){ (d.vocab||[]).forEach(function(v){
+    var fr = v[0], parts = fr.split(" / ");
+    parts.forEach(function(part, i){
+      part = part.trim(); var m;
+      if((m = part.match(/^(le|la)\s+([\p{L}-]+)/u))){ if(!(m[2] in GENDER) || GENDER[m[2]]!=="x") GENDER[m[2].toLowerCase()] = m[1]==="le" ? "m" : "f"; }
+      else if((m = part.match(/^l'([\p{L}-]+)\s*\((m|f)\.\)/u))){ GENDER[m[1].toLowerCase()] = m[2]; }
+      else if((m = part.match(/^l'([\p{L}-]+)$/u)) && parts.length===2){ GENDER[m[1].toLowerCase()] = i===0 ? "m" : "f"; }
+    });
+    if(parts.length===2 && /^[\p{Ll}-]+$/u.test(parts[0]) && /^[\p{Ll}-]+$/u.test(parts[1]) && parts[0]!==parts[1]){ FEM_OF[parts[0]] = parts[1]; MASC_OF[parts[1]] = parts[0]; }
+    var core = fr.replace(/\((?:m\.|f\.|m\.\/f\.|e|\+ time)\)/g,"").replace(/[…?!.]/g,"").split(" / ")[0].replace(/^(le|la|les|l')\s*/,"").trim().toLowerCase();
+    if(core.length>2) VOCAB_CORE[core] = { fr: fr, week: d.week };
+  }); });
+  ["collègue","enfant","comptable","élève","journaliste","secrétaire"].forEach(function(k){ GENDER[k] = "x"; });
+
+  function sentencesOf(t){ return t.split(/(?<=[.!?])\s+|\n+/).map(function(s){ return s.trim(); }).filter(function(s){ return /\p{L}/u.test(s); }); }
+  function words(t){ return t.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []; }
+
+  function check(raw, opts){
+    opts = opts || {};
+    var text = String(raw||"").replace(/[’ʼ`´]/g,"'").replace(/ /g," ");
+    var issues = [];
+    var add = function(sev, id, wrong, right, why, index){
+      if(issues.some(function(x){ return x.id===id && x.wrong.toLowerCase()===String(wrong).toLowerCase(); })) return;
+      issues.push({ sev: sev, id: id, wrong: String(wrong).trim(), right: right==null ? "" : String(right).trim(), why: why, index: index||0 });
+    };
+    var each = function(re, fn){ var m; re.lastIndex = 0; while((m = re.exec(text))){ fn(m); if(m[0]==="") re.lastIndex++; } };
+
+    // 1. age and avoir-expressions with être
+    each(rx(B+SUBJ_BE+"\\s+((?:\\d+|["+VOW+"\\p{L}-]+(?:\\s(?:et\\s)?[\\p{L}-]+)?))\\s+ans"+E), function(m){
+      var subj = m[1].split(" ")[0].toLowerCase();
+      add("error","age", m[0], keepCase(m[0], AVOIR[subj]+" "+m[2]+" ans"), "Age uses avoir, not être: j'ai trente ans.", m.index); });
+    each(rx(B+SUBJ_BE+"\\s+(faim|soif|peur|raison|tort|besoin|sommeil)"+E), function(m){
+      var subj = m[1].split(" ")[0].toLowerCase();
+      add("error","avoir-expr", m[0], keepCase(m[0], AVOIR[subj]+" "+m[2]), "Hunger, thirst, fear… use avoir: j'ai faim, j'ai peur.", m.index); });
+    each(rx(B+"(je suis)\\s+(froid|chaud)"+E), function(m){ add("error","avoir-expr", m[0], keepCase(m[0],"j'ai "+m[2]), "For feeling cold or hot, say j'ai froid / j'ai chaud.", m.index); });
+
+    // 2. elision
+    each(rx(B+"(je|me|te|se|le|la|ne|de|que)\\s+(["+VOW+"][\\p{L}-]*)"), function(m){
+      var w = m[2].toLowerCase(), a = m[1];
+      if(/^y/.test(w) && w!=="y") return;
+      if(["oui","onze","un","une","ouate","huit"].indexOf(w)>=0 && /^(le|la|de)$/i.test(a)) return;
+      if(a.toLowerCase()==="la" && w==="une") return;
+      var el = a.toLowerCase()==="que" ? "qu'" : a.charAt(0).toLowerCase()+"'";
+      add("error","elision", m[0], keepCase(a, el)+m[2], "Before a vowel, "+a.toLowerCase()+" becomes "+el+" : j'aime, l'ami, d'Abuja, qu'il.", m.index); });
+    each(rx(B+"(si)\\s+(ils?)"+E), function(m){ add("error","elision", m[0], keepCase(m[1],"s'")+m[2], "si + il → s'il.", m.index); });
+
+    // 3. learner classics
+    each(rx(B+"(apprends|apprend|apprenons|apprenez|apprennent|étudie|étudies|étudions|étudiez|étudient|aime|aimes|aimons|aimez|aiment|adore|adores|adorons|adorez|adorent)\\s+du\\s+("+LANGS+")"+E), function(m){
+      add("error","du-lang", m[0], m[1]+" le "+m[2], "You learn or like the whole language: le français, not du français.", m.index); });
+    each(rx(B+"(parle|parles|parlons|parlez|parlent)\\s+du\\s+("+LANGS+")"+E), function(m){ add("error","du-lang", m[0], m[1]+" "+m[2], "Je parle français (no article after parler).", m.index); });
+    each(rx(B+"(étudiants?|étudiantes?)\\s+de\\s+("+LANGS+")"+E), function(m){ add("error","etudiant-de", m[0], "j'apprends le "+m[2]+" / "+m[1]+" en "+m[2], "Say what you study with a verb: J'apprends le français.", m.index); });
+    each(rx(B+"parce-que"+E), function(m){ add("error","parceque", m[0], "parce que", "parce que has no hyphen.", m.index); });
+    each(rx(B+"très beaucoup"+E), function(m){ add("error","tres-beaucoup", m[0], "beaucoup", "Never très beaucoup: just beaucoup.", m.index); });
+    each(rx(B+"m'appelle\\s+est"+E), function(m){ add("error","appelle-est", m[0], "m'appelle", "Je m'appelle Paul (no est).", m.index); });
+    each(rx(B+"(\\p{L}+)\\s+\\1"+E), function(m){ if(["nous","vous"].indexOf(m[1].toLowerCase())<0) add("style","repeat", m[0], m[1], "Repeated word.", m.index); });
+
+    // 4. capitals on languages / nationalities after a verb, and on days / months
+    var verbs = "(?:[Pp]arle|[Pp]arles|[Pp]arlons|[Pp]arlez|[Pp]arlent|suis|es|est|sommes|êtes|sont|[Aa]pprends|[Aa]pprend|[Éé]tudie)";
+    each(new RegExp(B+"("+verbs+")\\s+(?:le\\s+|l')?("+NAT_CAP.join("|")+")"+E, "gu"), function(m){
+      add("error","capital-lang", m[2], m[2].toLowerCase(), "Languages and nationalities take no capital in French: je parle français, je suis nigérian.", m.index); });
+    each(new RegExp(B+"("+DAYS_MONTHS.join("|")+")"+E, "gu"), function(m){
+      var before = text.slice(0, m.index).replace(/\s+$/,"");
+      if(before==="" || /[.!?:\n—-]$/.test(before)) return;
+      add("style","capital-date", m[0], m[0].toLowerCase(), "Days and months take no capital in French: lundi, octobre.", m.index); });
+
+    // 5. negation
+    each(rx(B+"n(?:e\\s+|')(\\p{L}+)\\s+(pas|jamais|plus)\\s+(un|une|des)(?:\\s+(\\p{L}+))?"+E), function(m){
+      if(BE_FORMS.indexOf(m[1].toLowerCase())>=0) return;
+      var next = m[4]||"", de = next && VOW.indexOf(next.charAt(0))>=0 ? "d'" : "de ";
+      add("error","pas-de", m[0], m[0].replace(rx(B+"(pas|jamais|plus)\\s+(une|un|des)"+E+"\\s*"), "$1 "+de), "After a negative, un / une / des become de: je n'ai pas de voiture.", m.index); });
+    each(rx(B+"(je|tu|il|elle|on|nous|vous|ils|elles)\\s+(?!ne"+E+"|n')((?:me|te|se|le|la|les|y|en)\\s+|(?:m'|t'|s'|l'))?(\\p{L}+)\\s+(pas|jamais|plus|rien|personne)"+E), function(m){
+      if(text.charAt(m.index-1)==="-") return;
+      if(["y","a"].indexOf(m[3].toLowerCase())>=0 && /il$/i.test(m[1])) return;
+      if(m[3].toLowerCase()==="ai" && m[4]==="plus") return;
+      if(NOT_VERB.indexOf(m[3].toLowerCase())>=0) return;
+      var pre = m[2]||"", v = m[3], ne = (!pre && VOW.indexOf(v.charAt(0))>=0) || /^[mtsl]'/i.test(pre) ? "n'" : "ne ";
+      add("error","missing-ne", m[0], m[1]+" "+(pre ? (ne==="n'" && pre.length<3 ? "ne "+pre : ne+pre.trim()+" ") : ne)+v+" "+m[4], "Written French needs both parts: ne … pas.", m.index); });
+    each(rx(B+"il y a\\s+(pas|plus|jamais|rien)"+E), function(m){ add("error","missing-ne", m[0], "il n'y a "+m[1], "il n'y a pas (de) …", m.index); });
+    each(rx(B+"j'(\\p{L}+)\\s+(pas|jamais|plus|rien)"+E), function(m){
+      if(m[1].toLowerCase()==="ai" && m[2]==="plus") return;
+      add("error","missing-ne", m[0], "je n'"+m[1]+" "+m[2], "je + ne → je n'aime pas.", m.index); });
+
+    // 6. à/de + article, countries, cities
+    [["à le","au"],["à les","aux"]].forEach(function(p){ each(rx(B+p[0]+E), function(m){ add("error","contraction", m[0], p[1], p[0]+" always becomes "+p[1]+".", m.index); }); });
+    [["de le","du"],["de les","des"]].forEach(function(p){ each(rx(B+p[0]+E), function(m){ add("check","contraction", m[0], p[1], p[0]+" usually becomes "+p[1]+" (except before an infinitive: de le faire).", m.index); }); });
+    each(rx(B+"(en|à)\\s+("+MASC_PLACES+")"+E, "gu"), function(m){
+      if(m[1]==="à" && m[2]==="Québec") return;
+      add("error","country", m[0], "au "+m[2], m[2]+" is masculine: au "+m[2]+".", m.index); });
+    each(rx(B+"(au|à)\\s+("+FEM_PLACES+")"+E, "gu"), function(m){
+      var r = /^[AEIOUÉ]/.test(m[2]) || m[2]!=="" ? "en "+m[2] : m[0];
+      add("error","country", m[0], r, m[2]+" takes en: en "+m[2]+".", m.index); });
+    each(rx(B+"(en|au|à)\\s+(États-Unis|Etats-Unis)"+E, "gu"), function(m){ add("error","country", m[0], "aux États-Unis", "Plural country: aux États-Unis.", m.index); });
+    each(rx(B+"(habite|habites|habitons|habitez|habitent|vis|vit|vivons|vivez|vivent)\\s+(en|dans)\\s+(\\p{Lu}[\\p{L}-]+)", "gu"), function(m){
+      if(new RegExp("^(?:"+FEM_PLACES+")$").test(m[3])) return;
+      add("check","city", m[0], m[1]+" à "+m[3], "With a city, use à: j'habite à Abuja.", m.index); });
+
+    // 7. jobs after être take no article
+    each(rx(B+"(je suis|tu es|il est|elle est|vous êtes|nous sommes|ils sont|elles sont)\\s+(un|une|des)\\s+("+JOBS+")"+E), function(m){
+      add("error","job-article", m[0], m[1]+" "+m[3], "After être, a job takes no article: je suis ingénieur (but c'est un ingénieur).", m.index); });
+
+    // 8. possessive before a vowel, gender of known nouns, adjective agreement
+    each(rx(B+"(ma|ta|sa)\\s+(["+VOW+"][\\p{L}-]*)"), function(m){
+      var r = {ma:"mon",ta:"ton",sa:"son"}[m[1].toLowerCase()];
+      add("error","poss-vowel", m[0], keepCase(m[1], r)+" "+m[2], "Before a vowel, ma / ta / sa become mon / ton / son: mon amie, mon école.", m.index); });
+    var ART = { le:"m", un:"m", ce:"m", cet:"m", mon:"m", ton:"m", son:"m", la:"f", une:"f", cette:"f", ma:"f", ta:"f", sa:"f" };
+    var SWAP = { le:"la", la:"le", un:"une", une:"un", ce:"cette", cet:"cette", cette:"ce", mon:"ma", ma:"mon", ton:"ta", ta:"ton", son:"sa", sa:"son" };
+    each(rx(B+"(le|la|un|une|ce|cet|cette|mon|ma|ton|ta|son|sa)\\s+([\\p{L}-]+)"+E), function(m){
+      var art = m[1].toLowerCase(), noun = m[2].toLowerCase(), g = GENDER[noun];
+      if(!g || g==="x") return;
+      var startsV = VOW.indexOf(noun.charAt(0))>=0;
+      if(startsV && /^(mon|ton|son|cet)$/.test(art)) return;
+      if(ART[art]===g) return;
+      var fix = SWAP[art]; if(fix==="ce" && startsV) fix = "cet"; if(g==="f" && /^(mon|ton|son)$/.test(art) && startsV) return;
+      add("error","gender", m[0], keepCase(m[1], fix)+" "+m[2], noun+" is "+(g==="f"?"feminine":"masculine")+": "+fix+" "+noun+".", m.index); });
+    each(rx(B+"(la|une|ma|ta|sa|cette)\\s+([\\p{L}-]+)\\s+([\\p{L}-]+)"+E), function(m){
+      var noun = m[2].toLowerCase(), adj = m[3].toLowerCase();
+      if(GENDER[noun]==="f" && FEM_OF[adj]) add("error","agreement", m[2]+" "+m[3], m[2]+" "+keepCase(m[3], FEM_OF[adj]), "A feminine noun takes a feminine adjective: une fille étudiante.", m.index); });
+    each(rx(B+"(le|un|mon|ton|son|ce)\\s+([\\p{L}-]+)\\s+([\\p{L}-]+)"+E), function(m){
+      var noun = m[2].toLowerCase(), adj = m[3].toLowerCase();
+      if(GENDER[noun]==="m" && MASC_OF[adj] && !FEM_OF[adj]) add("check","agreement", m[2]+" "+m[3], m[2]+" "+MASC_OF[adj], "A masculine noun takes the masculine adjective.", m.index); });
+    each(rx(B+"(elle|elles)\\s+(?:est|sont|n'est pas|ne sont pas)\\s+(?:très\\s+|un peu\\s+|trop\\s+|assez\\s+|si\\s+)?([\\p{L}-]+)"+E), function(m){
+      var w = m[2].toLowerCase(), base = m[1].toLowerCase()==="elles" ? w.replace(/s$/,"") : w;
+      if(FEM_OF[base]) add("error","agreement", m[2], FEM_OF[base]+(m[1].toLowerCase()==="elles"?"s":""), "elle needs the feminine form: elle est petite.", m.index); });
+    each(rx(B+"(il|ils)\\s+(?:est|sont|n'est pas|ne sont pas)\\s+(?:très\\s+|un peu\\s+|trop\\s+|assez\\s+|si\\s+)?([\\p{L}-]+)"+E), function(m){
+      var w = m[2].toLowerCase(), base = m[1].toLowerCase()==="ils" ? w.replace(/s$/,"") : w;
+      if(MASC_OF[base]) add("check","agreement", m[2], MASC_OF[base]+(m[1].toLowerCase()==="ils"?"s":""), "il takes the masculine form: il est petit.", m.index); });
+    if(opts.gender==="m" || opts.gender==="f"){
+      each(rx(B+"(je suis|je ne suis pas)\\s+(?:très\\s+|un peu\\s+|trop\\s+)?([\\p{L}-]+)"+E), function(m){
+        var w = m[2].toLowerCase();
+        if(opts.gender==="m" && MASC_OF[w] && MASC_OF[w]!==w) add("error","agreement-me", m[2], MASC_OF[w], "You write as a man: masculine form.", m.index);
+        if(opts.gender==="f" && FEM_OF[w]) add("error","agreement-me", m[2], FEM_OF[w], "You write as a woman: add the feminine ending.", m.index); });
+    }
+
+    // 9. subject-verb agreement (token based)
+    var toks = text.match(/[\p{L}']+|[.,;:!?—\n]/gu) || [];
+    var CLAUSE = [".",",",";",":","!","?","—","\n","et","mais","puis","ensuite","alors","quand","si","que","où","donc","enfin","aussi","abord"];
+    for(var i=0;i<toks.length;i++){
+      var tk = toks[i].toLowerCase(), prev = i ? toks[i-1].toLowerCase() : ".";
+      if(["nous","vous","je","tu","ils","elles"].indexOf(tk)<0) continue;
+      if((tk==="nous"||tk==="vous") && CLAUSE.indexOf(prev)<0 && !/'$/.test(prev) && prev!=="ce" ) continue;
+      var j = i+1, neg = false;
+      while(j<toks.length && PRON_SKIP.indexOf(toks[j].toLowerCase())>=0){ if(/^n/i.test(toks[j])) neg=true; j++; }
+      if(j>=toks.length) continue;
+      var v = toks[j], vl = v.toLowerCase().replace(/^(?:n'|l'|m'|t'|s')/,"");
+      if(!/^\p{L}+$/u.test(vl) || NOT_VERB.indexOf(vl)>=0 || vl.length<3) continue;
+      if(tk==="nous" && !/ons$/.test(vl) && vl!=="sommes"){
+        var sug = /e$/.test(vl) ? (/ge$/.test(vl) ? vl+"ons" : /ce$/.test(vl) ? vl.slice(0,-2)+"çons" : vl.slice(0,-1)+"ons") : "";
+        if(/^(?:\p{L}+)(er|ir|re)$/u.test(vl)) continue;
+        add("check","agree-nous", "nous "+v, sug ? "nous "+sug : "", "With nous, the verb ends in -ons: nous parlons, nous mangeons.", 0);
+      } else if(tk==="vous" && !/ez$/.test(vl) && ["êtes","faites","dites"].indexOf(vl)<0){
+        if(/^(?:\p{L}+)(er|ir|re)$/u.test(vl)) continue;
+        var sv = /e$/.test(vl) ? vl.slice(0,-1)+"ez" : /es$/.test(vl) ? vl.slice(0,-2)+"ez" : "";
+        add("check","agree-vous", "vous "+v, sv ? "vous "+sv : "", "With vous, the verb ends in -ez: vous parlez (except êtes, faites, dites).", 0);
+      } else if(tk==="je" && /(ons|ez)$/.test(vl) && vl.length>4){
+        add("error","agree-je", "je "+v, "", "With je, the verb never ends in -ons or -ez: je parle.", 0);
+      } else if((tk==="ils"||tk==="elles") && /[^n]e$|ez$|ons$/.test(vl) && !/ent$/.test(vl) && !neg){
+        var s3 = /e$/.test(vl) ? vl+"nt" : "";
+        add("check","agree-ils", tk+" "+v, s3 ? tk+" "+s3 : "", "With ils / elles, -er verbs end in -ent (silent): ils parlent.", 0);
+      } else if(tk==="tu" && /[^s]e$/.test(vl) && !/^(?:me|te|se|le|ne)$/.test(vl)){
+        add("check","agree-tu", "tu "+v, "tu "+vl+"s", "With tu, add -s: tu parles.", 0);
+      }
+    }
+
+    // 10. accents and capitals at sentence start
+    words(text).forEach(function(w){
+      var parts = w.split("'"), last = parts[parts.length-1], key = last.toLowerCase();
+      if(Object.prototype.hasOwnProperty.call(ACCENTS, key) && ACCENTS[key] && ACCENTS[key]!==key){ add("accent","accent", last, keepCase(last, ACCENTS[key]), "Accent missing.", 0); }
+    });
+    each(rx("(?<![\\p{L}])(ca)\\s+(va|fait|coûte|coute|prend)"+E), function(m){ add("accent","accent", m[0], keepCase(m[1],"ça")+" "+m[2], "ça has a cedilla.", m.index); });
+    var sents = sentencesOf(text), lower = sents.filter(function(s){ return /^\p{Ll}/u.test(s) && !/^(?:—|-)/.test(s); });
+    if(lower.length) add("style","sentence-cap", lower[0].split(/\s+/).slice(0,3).join(" ")+"…", "", "Start each sentence with a capital letter ("+lower.length+" sentence"+(lower.length>1?"s":"")+").", 0);
+
+    issues.sort(function(a,b){ var o={error:0,check:1,accent:2,style:3}; return (o[a.sev]-o[b.sev]) || (a.index-b.index); });
+
+    // ---- task coverage, length, vocabulary ----
+    var low = text.toLowerCase(), coverage = [];
+    var countOf = function(re){ var g = new RegExp(re.source, re.flags.indexOf("g")>=0 ? re.flags : re.flags+"g"); return (text.match(g)||[]).length; };
+    (TASKS[opts.dayId] && opts.kind!=="speak" ? TASKS[opts.dayId] : []).forEach(function(t){
+      var key = Array.isArray(t) ? t[0] : t, n = Array.isArray(t) ? t[1] : 1, det = DETECT[key]; if(!det) return;
+      var c = n>1 ? countOf(det[0]) : (det[0].test(text) ? 1 : 0);
+      coverage.push({ key: key, label: det[1]+(n>1 ? " ×"+n : ""), ok: c>=n, have: c, need: n });
+    });
+    var wc = words(text).length, sc = sentencesOf(text).length, qc = (text.match(/\?/g)||[]).length;
+    var target = parseTarget(opts.target);
+    var lengthOk = null;
+    if(target){ var have = target.unit==="words" ? wc : target.unit==="questions" ? qc : sc; lengthOk = { unit: target.unit, have: have, min: target.min, max: target.max, ok: have>=target.min }; }
+    var used = Object.keys(VOCAB_CORE).filter(function(k){ return k.indexOf(" ")>0 ? low.indexOf(k)>=0 : new RegExp(B+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+E,"iu").test(low); });
+    return { issues: issues, coverage: coverage, stats: { words: wc, sentences: sc, questions: qc }, length: lengthOk, vocabUsed: used };
+  }
+  return { check: check, tasks: TASKS };
+}
+function parseTarget(s){
+  var m = String(s||"").match(/(\d+)(?:\s*[–-]\s*(\d+))?\s*(words|sentences|questions|items)/);
+  if(!m) return null;
+  return { min: +m[1], max: m[2] ? +m[2] : null, unit: m[3]==="items" ? "sentences" : m[3] };
+}
+makeChecker.parseTarget = parseTarget;
+return makeChecker;
+})();
+if(typeof module!=="undefined" && module.exports) module.exports = makeChecker;
