@@ -1,7 +1,7 @@
 /* Cahier TEF app: offline-first UI. State lives on the device (localStorage) and syncs to a private GitHub file when online. */
 (function(){
 "use strict";
-var VERSION = "2.2.7";
+var VERSION = "2.2.8";
 var Core = window.CahierCore, DAYS = window.CAHIER_INDEX, PHASES = window.CAHIER_PHASES, PACKS = window.CahierPacks, CHECK = window.makeChecker([]);
 var BLOCKS = {
   lesson:[["vocab","Vocabulary","Vocabulaire",20],["grammar","Grammar","Grammaire",20],["listen","Listening","Compréhension orale",25],["read","Reading","Compréhension écrite",15],["speak","Speaking","Expression orale",20],["write","Writing","Expression écrite",15],["log","Review & log","Bilan",5]],
@@ -178,28 +178,29 @@ setInterval(function(){ if(document.visibilityState==="visible" && DEV.token) sy
 
 /* ---------------- routing ---------------- */
 var VIEW="today", CUR=null, CURBLOCK=null;
-var VIEWS=["today","plan","progress","tef","claude","settings"];
+var VIEWS=["today","plan","progress","tef","ai","settings"];
 function go(view, dayId, block){
+  if(view==="claude") view="ai";
   VIEW=view; if(dayId){ CUR=DAYS.find(function(d){ return d.id===dayId; })||CUR; CURBLOCK=block||null; }
   var h = view==="today" && CUR ? CUR.id : view;
   if(location.hash.slice(1)!==h){ try{ history.replaceState(null,"","#"+h); }catch(e){ location.hash=h; } }
   DEV.lastView=view; saveDev(); stopSpeech(); closeDrawers(); render(); window.scrollTo(0,0);
 }
 window.addEventListener("hashchange", function(){ route(location.hash.slice(1)); });
-function route(h){ if(/^w\d{1,2}d[1-7]$/.test(h) && DAYS.some(function(d){ return d.id===h; })) go("today", h); else if(VIEWS.indexOf(h)>=0) go(h); }
+function route(h){ if(h==="claude") h="ai"; if(/^w\d{1,2}d[1-7]$/.test(h) && DAYS.some(function(d){ return d.id===h; })) go("today", h); else if(VIEWS.indexOf(h)>=0) go(h); }
 function render(){
   SAY=[]; SCRIPTS=[]; QUIZ={}; EXS={}; FLASH=null;
   document.body.classList.toggle("today-view", VIEW==="today");
   $$("[data-nav]").forEach(function(b){ if(b.tagName==="BUTTON" && !b.classList.contains("pill") && !b.classList.contains("iconbtn")) b.setAttribute("aria-current", b.dataset.nav===VIEW ? "page" : "false"); });
   var v=$("#view");
-  if((VIEW==="today" || VIEW==="claude") && CUR){ var want=VIEW==="today"?packsFor(CUR):[CUR.pack];
+  if((VIEW==="today" || VIEW==="ai") && CUR){ var want=VIEW==="today"?packsFor(CUR):[CUR.pack];
     if(!want.every(function(n){ return PACKS.loaded[n]; })){ v.innerHTML='<div class="page"><p class="muted">Opening the lesson…</p></div>'; var at=CUR.id, vw=VIEW;
       ensurePacks(want).then(function(){ if(CUR && CUR.id===at && VIEW===vw) render(); }).catch(function(){ v.innerHTML='<div class="page"><div class="panel"><h2>This lesson isn\'t on this device yet</h2><p class="prose">Open the app once while online so it can store this part of the course, then it works offline.</p><button class="btn primary" type="button" data-act="retry">Try again</button></div></div>'; }); renderMiniTimer(); updatePill(); return; } }
   if(VIEW==="today"){ v.innerHTML=renderToday(CUR); afterToday(CUR); }
   else if(VIEW==="plan") v.innerHTML=renderPlan();
   else if(VIEW==="progress") v.innerHTML=renderProgress();
   else if(VIEW==="tef") v.innerHTML=renderTef();
-  else if(VIEW==="claude") v.innerHTML=renderClaude();
+  else if(VIEW==="ai") v.innerHTML=renderAI();
   else if(VIEW==="settings"){ v.innerHTML=renderSettings(); afterSettings(); }
   renderMiniTimer(); updatePill();
 }
@@ -233,7 +234,7 @@ function band(d){
   var kind = kindLabel(d);
   var note="";
   if(t<0 && i===0) note='<div class="notice"><b>Day 1 is '+esc(longDate(startDate()))+'.</b> Look around now: test an audio button, open Settings to set up sync and install the app on your phone.</div>';
-  if(t>=DAYS.length) note='<div class="notice"><b>You have reached the end of the course plan.</b> Ask Claude in your TEF project what comes next.</div>';
+  if(t>=DAYS.length) note='<div class="notice"><b>You have reached the end of the course plan.</b> Ask for an AI review in your TEF project chat to plan what comes next.</div>';
   return '<section class="band"><div class="when">Semaine '+d.week+' · Jour '+d.day+' · '+esc(frDate(dt))+'</div><h1>'+esc(d.title)+'</h1><p class="goal">'+esc(d.goal)+'</p>'+
     '<div class="chips">'+rel+'<span class="chip">'+kind+'</span><span class="chip num" id="statusChip"></span>'+
     '<span class="navgrp"><button class="btn small" type="button" data-act="prevday" aria-label="Previous day">←</button><button class="btn small" type="button" data-act="nextday" aria-label="Next day">→</button>'+
@@ -266,7 +267,7 @@ function toolsHtml(d){
   var words = d.kind==="assessment" ? [] : (d.vocab||[]).map(function(v){ return {fr:v[0],en:v[1]}; });
   return '<div class="tool"><h2>Timer <button class="btn ghost small" type="button" data-act="timer-reset">Reset</button></h2><div class="clock" id="clock"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--rule)" stroke-width="8"/><circle id="clockArc" cx="50" cy="50" r="42" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="263.9" stroke-dashoffset="263.9" transform="rotate(-90 50 50)"/></svg><div><div class="t" id="clockT">'+fmt(TM.left|| (blockMin(d)*60))+'</div><div class="tl" id="clockL">'+esc(TM.label||("Ready: "+blockName(d)))+'</div><div class="row" style="margin-top:8px"><button class="btn small primary" type="button" data-act="timer-toggle" id="clockBtn">'+(TM.run?"Pause":"Start")+'</button></div></div></div></div>'+
     (words.length?'<div class="tool"><h2>Today\'s words <button class="btn ghost small" type="button" data-act="playwords">'+ICON.play+'<span>Play</span></button></h2><div class="words">'+words.map(function(w){ return '<div class="w">'+sayBtn(w.fr)+'<div>'+esc(w.fr)+' <small>'+esc(w.en)+'</small></div></div>'; }).join("")+'</div></div>':'<div class="tool"><h2>Test day</h2><p class="small muted" style="margin:0">No word list today.</p></div>')+
-    '<div class="tool"><h2>My notes for this day</h2><textarea class="notes" id="notes" placeholder="Words to remember, questions for Claude…">'+esc(logOf(d.id).notes||"")+'</textarea></div>'+
+    '<div class="tool"><h2>My notes for this day</h2><textarea class="notes" id="notes" placeholder="Words to remember, questions for your AI review…">'+esc(logOf(d.id).notes||"")+'</textarea></div>'+
     '<div class="tool"><h2>Shortcuts</h2><div class="kbd"><span><kbd>←</kbd> <kbd>→</kbd></span><span>Previous / next block</span><span><kbd>[</kbd> <kbd>]</kbd></span><span>Previous / next day</span><span><kbd>F</kbd></span><span>Focus on one block</span><span><kbd>T</kbd></span><span>Start the block timer</span></div></div>';
 }
 function blockMin(d){ var b=blocksOf(d).find(function(b){ return b[0]===CURBLOCK; }); return b ? b[3] : 20; }
@@ -362,7 +363,7 @@ function player(text, label, dialogue){
 function listenUnit(L, group, test){
   return '<h3>'+esc(L.title)+'</h3>'+player(L.script,"Audio",/—/.test(L.script))+
     '<p class="muted small">'+(test==="once"?"Exam conditions: play it once at normal speed, then answer.":test?"Test conditions: listen twice at normal speed, answer, then check.":"Listen twice without reading. Answer, then open the transcript and shadow it: tap a sentence to hear it.")+'</p>'+quiz(group,L.qs)+
-    '<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="toggle" data-target="tr-'+group+'">Transcript</button><button class="btn" type="button" data-act="toggle" data-target="en-'+group+'">English</button></div><div id="tr-'+group+'" hidden>'+transcript(L.script)+'</div><div id="en-'+group+'" class="trans" hidden>'+esc(L.en)+'</div>';
+    '<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="toggle" data-target="tr-'+group+'">Transcript</button>'+(L.en?'<button class="btn" type="button" data-act="toggle" data-target="en-'+group+'">English</button>':'')+'</div><div id="tr-'+group+'" hidden>'+transcript(L.script)+'</div>'+(L.en?'<div id="en-'+group+'" class="trans" hidden>'+esc(L.en)+'</div>':'');
 }
 function moreListening(w){
   var links=[["TV5MONDE · Apprendre le français","https://apprendre.tv5monde.com/","Choose level A1 and do one listening exercise."],["Alice Ayel (YouTube)","https://www.youtube.com/results?search_query=Alice+Ayel+learn+French+beginner","Slow French for beginners."]];
@@ -372,7 +373,7 @@ function moreListening(w){
 function listenBlock(d){ var intro=d.listenIntro?'<p class="prose small">'+esc(d.listenIntro)+'</p>':''; if(d.listening) return intro+d.listening.map(function(L,i){ return listenUnit(L,"listen"+i,d.kind==="tefprep"?"once":d.kind!=="review"); }).join('<hr class="rule">'); return intro+listenUnit(d.listen,"listen0",d.kind==="production")+(d.kind==="lesson"?moreListening(d.week):""); }
 function readUnit(R, group){
   SCRIPTS.push({text:R.text}); var n=SCRIPTS.length-1;
-  return '<h3>'+esc(R.title)+'</h3><div class="row"><button class="btn small" type="button" data-act="say-text" data-n="'+n+'">'+ICON.play+'<span>Read it to me</span></button><button class="btn small" type="button" data-act="stop">'+ICON.stop+'<span>Stop</span></button></div><div class="text-fr">'+esc(R.text)+'</div>'+
+  return '<h3>'+esc(R.title)+'</h3><div class="row"><button class="btn small" type="button" data-act="say-text" data-n="'+n+'">'+ICON.play+'<span>Read it to me</span></button><button class="btn small" type="button" data-act="stop">'+ICON.stop+'<span>Stop</span></button></div><div class="text-fr" style="white-space:pre-line">'+esc(R.text)+'</div>'+
     (R.gloss?'<details><summary>Help words</summary><div class="gloss">'+esc(R.gloss)+'</div></details>':'')+(R.qs&&R.qs.length?quiz(group,R.qs):'')+
     (R.en?'<div class="row" style="margin-top:10px"><button class="btn" type="button" data-act="toggle" data-target="en-'+group+'">English translation</button></div><div id="en-'+group+'" class="trans" hidden>'+esc(R.en)+'</div>':'');
 }
@@ -391,7 +392,7 @@ function speakBlock(d){
   if(Sp.model) h+='<div class="row" style="margin-top:10px"><button class="btn" type="button" data-act="toggle" data-target="model-speak">Show the model answer</button></div><div id="model-speak" hidden><div class="model">'+player(Sp.model,"Model answer",false)+'<div class="text-fr">'+esc(Sp.model)+'</div><div class="trans">'+esc(Sp.modelEn||"")+'</div></div></div>';
   h+='<div class="sub">Check what you said</div><p class="muted small">Type what you said (or use your phone keyboard\'s microphone). The checker works offline; it can\'t hear your pronunciation.</p>'+
     '<textarea id="speakText" placeholder="Bonjour ! Je m\'appelle …">'+esc(L.speakText||"")+'</textarea>'+
-    '<div class="row" style="margin-top:8px"><button class="btn primary" type="button" data-act="check-speak">'+ICON.check+'<span>Check it</span></button><button class="btn" type="button" data-act="copy-speak">'+ICON.copy+'<span>Copy for Claude</span></button><span class="wc" id="wcS"></span></div><div id="rep-speak"></div>';
+    '<div class="row" style="margin-top:8px"><button class="btn primary" type="button" data-act="check-speak">'+ICON.check+'<span>Check it</span></button><button class="btn" type="button" data-act="copy-speak">'+ICON.copy+'<span>Copy for AI review</span></button><span class="wc" id="wcS"></span></div><div id="rep-speak"></div>';
   if(d.kind==="assessment" || Sp.score) h+=selfScore(d,"speakScore","Score your recording (1–5)",["Fluency","Grammar","Vocabulary","Pronunciation","Organisation"]);
   return h;
 }
@@ -403,7 +404,7 @@ function writeBlock(d){
   var W=d.write, L=logOf(d.id);
   var h=(W.title?'<h3>'+esc(W.title)+'</h3>':'')+'<p class="prose">'+esc(W.prompt)+'</p>'+(W.doc?'<div class="model"><div class="text-fr" style="white-space:pre-line">'+esc(W.doc)+'</div></div>':'')+'<p class="muted small">Target: '+esc(W.words)+'. Write without a dictionary first, then check.</p>'+
     '<textarea id="writeText" placeholder="Écrivez ici…">'+esc(L.writing||"")+'</textarea>'+
-    '<div class="row" style="margin-top:8px"><span class="wc" id="wc">0 words</span><span style="flex:1"></span><button class="btn primary" type="button" data-act="check-write">'+ICON.check+'<span>Check my writing</span></button><button class="btn" type="button" data-act="copy-write">'+ICON.copy+'<span>Copy for Claude</span></button></div>'+
+    '<div class="row" style="margin-top:8px"><span class="wc" id="wc">0 words</span><span style="flex:1"></span><button class="btn primary" type="button" data-act="check-write">'+ICON.check+'<span>Check my writing</span></button><button class="btn" type="button" data-act="copy-write">'+ICON.copy+'<span>Copy for AI review</span></button></div>'+
     '<div id="rep-write"></div>'+(W.model?'<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="toggle" data-target="model-write">Show a model answer</button></div><div id="model-write" hidden><div class="model">'+(W.modelA?'<div class="sub">Section A</div><div class="text-fr">'+esc(W.modelA)+'</div><div class="sub">Section B</div>':'')+'<div class="text-fr">'+esc(W.model)+'</div></div></div>':'');
   if(d.kind==="assessment" || W.score) h+=selfScore(d,"writeScore","Score your writing (1–5)",["Task completion","Organisation","Grammar","Vocabulary","Coherence"]);
   return h;
@@ -424,7 +425,7 @@ function runCheck(kind){
   var iss=res.issues.length ? res.issues.map(function(i,k){ return '<div class="issue '+i.sev+'"><span class="tag">'+TAG[i.sev]+'</span><div>'+(i.right?'<span class="w">'+esc(i.wrong)+'</span> → <span class="r">'+esc(i.right)+'</span>':'<span class="q">« '+esc(String(i.wrong).replace(/[.…]+$/,""))+' »</span>')+'</div>'+
       (i.right&&i.sev!=="style"?'<button class="btn ghost small" type="button" data-act="err-from-check" data-kind="'+kind+'" data-k="'+k+'">Add to error log</button>':'<span></span>')+'<div class="why">'+esc(i.why)+'</div></div>'; }).join("") : '<div class="issue style"><span class="tag" style="background:var(--ok-soft);color:var(--ok)">Clean</span><div>No common mistakes found.</div><span></span></div>';
   var cov=res.coverage.length?'<div class="cov">'+res.coverage.map(function(c){ return '<span class="'+(c.ok?'y':'n')+'">'+esc(c.label)+(c.need>1?' <span class="muted">('+c.have+')</span>':'')+'</span>'; }).join("")+'</div>':'';
-  var foot='<div class="foot">'+(res.vocabUsed.length?'Course words you used ('+res.vocabUsed.length+'): '+esc(res.vocabUsed.slice(0,14).join(", "))+(res.vocabUsed.length>14?'…':'')+'. ':'')+'This checker finds common beginner mistakes offline. For a full correction, use Copy for Claude.</div>';
+  var foot='<div class="foot">'+(res.vocabUsed.length?'Course words you used ('+res.vocabUsed.length+'): '+esc(res.vocabUsed.slice(0,14).join(", "))+(res.vocabUsed.length>14?'…':'')+'. ':'')+'This checker finds common beginner mistakes offline. For a full correction, use Copy for AI review.</div>';
   out.innerHTML='<div class="report">'+sum+iss+cov+foot+'</div>';
   var L=logOf(d.id); L[kind==="write"?"checkWrite":"checkSpeak"]={errors:n.error,checks:n.check,accents:n.accent,task:covOk+"/"+res.coverage.length,ts:Date.now()};
   var first=res.issues.find(function(i){ return i.sev==="error" && i.right; });
@@ -443,7 +444,7 @@ function addError(dayId, wrong, right, why){
 /* Log */
 function logBlock(d){
   var L=logOf(d.id), lp=pct(d,"listen"), rp=pct(d,"read");
-  var h='<p class="muted small">Fill this in at the end of the session. It feeds your Progress page and the check-in you send to Claude.</p><div class="form">'+
+  var h='<p class="muted small">Fill this in at the end of the session. It feeds your Progress page and the check-in for your AI review.</p><div class="form">'+
     field("f-min","Minutes studied",'<input id="f-min" type="number" min="0" max="300" inputmode="numeric" placeholder="'+autoMinutes(d)+' (from ticked blocks)" value="'+(typeof L.minutes==="number"?L.minutes:"")+'">')+
     field("f-lis","Listening %",'<input id="f-lis" type="number" value="'+(lp==null?"":lp)+'" placeholder="from the quiz" readonly>')+
     field("f-rea","Reading %",'<input id="f-rea" type="number" value="'+(rp==null?"":rp)+'" placeholder="from the quiz" readonly>')+
@@ -451,7 +452,7 @@ function logBlock(d){
     field("f-wrd","Writing words",'<input id="f-wrd" type="number" min="0" inputmode="numeric" value="'+(L.writingWords==null?"":L.writingWords)+'" placeholder="from the writing box">')+
     field("f-win","One success today",'<input id="f-win" type="text" value="'+esc(L.success||"")+'" placeholder="e.g. I said my introduction without notes">',true)+
     field("f-corr","Key correction",'<input id="f-corr" type="text" value="'+esc(L.correction||"")+'" placeholder="e.g. je suis 30 ans → j\'ai 30 ans">',true)+
-    field("f-q","Question for Claude",'<input id="f-q" type="text" value="'+esc(L.question||"")+'" placeholder="optional">',true)+'</div>'+
+    field("f-q","Question for the AI review",'<input id="f-q" type="text" value="'+esc(L.question||"")+'" placeholder="optional">',true)+'</div>'+
     '<div class="sub">Also today (outside the app)</div><div class="row">'+EXTRAS.map(function(x){ var on=!!(L.extra&&L.extra[x[0]]); return '<label class="donebox '+(on?'on':'')+'"><input type="checkbox" data-extra="'+x[0]+'" '+(on?'checked':'')+'> '+esc(x[1])+' · '+x[2]+' min</label>'; }).join("")+'</div>';
   if(d.kind==="assessment"){
     h+='<div class="sub">Weekly review</div><div class="form">'+field("f-main","Main recurring error this week",'<input id="f-main" type="text" value="'+esc(L.mainError||"")+'">',true)+field("f-next","Next week's priority",'<input id="f-next" type="text" value="'+esc(L.nextPriority||"")+'" placeholder="the one skill you\'ll give extra time">',true)+'</div><div id="weekLight" style="margin-top:12px"></div>';
@@ -460,7 +461,7 @@ function logBlock(d){
   }
   h+='<div class="sub">Add to your error log</div><p class="muted small">The mistake, the correct form and why. It comes back for a redo in 48 hours.</p><div class="form">'+field("e-w","I wrote / said",'<input id="e-w" type="text">')+field("e-r","Correct form",'<input id="e-r" type="text">')+field("e-y","Why",'<input id="e-y" type="text">')+'</div>'+
     '<div class="row" style="margin-top:10px"><button class="btn" type="button" data-act="add-err">Add to error log</button></div><hr class="rule">'+
-    '<div class="row"><button class="btn primary" type="button" data-act="copy-checkin">'+ICON.copy+'<span>Copy check-in for Claude</span></button><span class="muted small">Paste it into your TEF project chat.</span></div>';
+    '<div class="row"><button class="btn primary" type="button" data-act="copy-checkin">'+ICON.copy+'<span>Copy check-in for AI review</span></button><span class="muted small">Paste it into your TEF project chat.</span></div>';
   return h;
 }
 function field(id, label, input, wide){ return '<div class="'+(wide?"wide":"")+'"><label class="lab" for="'+id+'">'+label+'</label>'+input+'</div>'; }
@@ -624,17 +625,17 @@ function renderTef(){
     '<div class="panel"><h2>Official links (online)</h2><ul class="linklist"><li><a href="https://www.lefrancaisdesaffaires.fr/wp-content/uploads/2024/10/tef-exemples-epreuve-eo.pdf" target="_blank" rel="noopener">TEF speaking examples (PDF, CCI Paris Île-de-France)</a><span class="ld">Official sample tasks for Expression orale.</span></li><li><a href="https://www.afnigeria.org/lagos/exams/tef-canada-tefaq" target="_blank" rel="noopener">E-TEF Canada at Alliance Française de Lagos</a><span class="ld">Registration, fees, recommended level.</span></li><li><a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/check-score/crs-criteria.html" target="_blank" rel="noopener">IRCC: CRS criteria</a><span class="ld">Points for French.</span></li></ul></div></div></div>';
 }
 
-/* ---------------- Claude ---------------- */
-function renderClaude(){
+/* ---------------- AI review ---------------- */
+function renderAI(){
   var d=CUR||defaultDay();
   var prompts=[["Conversation partner","Act as my French conversation partner. My level is "+levelOf(d.week)+" (week "+d.week+"). Speak French at my level, ask one question at a time about [TOPIC], and correct my important mistakes after each answer."],
     ["Grammar drill","Teach me [GRAMMAR TOPIC] at "+levelOf(d.week)+" level: a short explanation, 5 examples with English, then 10 exercises. Wait for my answers before correcting."],
     ["Vocabulary quiz","Quiz me on these French words with active recall, English → French, one at a time. Don't show the answer until I reply: [PASTE WORDS]"],
     ["TEF speaking","Act as a TEF Canada oral examiner. Give me a realistic Expression orale Task A (obtain information) scenario at my level. Play the other person, don't help me, then score task completion, fluency, vocabulary, grammar and coherence and give three improvements."],
     ["Weekly review","Review my week "+d.week+" in Cahier TEF: read my progress file in dtigye/cahier-tef-data, compare with last week, name the single highest-priority problem and give me next week's corrective exercises."]];
-  return '<div class="page"><div class="pagehead"><h1>Working with Claude</h1><p>This app needs no Claude account. When you want deeper feedback, copy what you need and paste it into your TEF project chat.</p></div><div class="stack">'+
+  return '<div class="page"><div class="pagehead"><h1>AI review</h1><p>The app works on its own, with no AI account. When you want deeper feedback, copy what you need and paste it into your TEF project chat for an AI review.</p></div><div class="stack">'+
     '<div class="panel"><h2>Today\'s check-in</h2><p class="muted small">Week '+d.week+', day '+d.day+': '+esc(d.title)+'</p><pre class="prompt pb" style="white-space:pre-wrap;max-height:260px;overflow:auto;margin:0 0 10px">'+esc(checkin(d))+'</pre><button class="btn primary" type="button" data-act="copy-checkin">'+ICON.copy+'<span>Copy check-in</span></button></div>'+
-    '<div class="panel"><h2>Weekly review without pasting</h2><p class="prose small">Once sync is on, your progress lives in your private <b>cahier-tef-data</b> repository. In the TEF project chat, say <b>"Review my week"</b> and Claude can read it there.</p></div>'+
+    '<div class="panel"><h2>Weekly review without pasting</h2><p class="prose small">Once sync is on, your progress lives in your private <b>cahier-tef-data</b> repository. In the TEF project chat, say <b>"Review my week"</b> and the AI reviewer can read it there.</p></div>'+
     '<div class="panel"><h2>Prompts</h2><div class="stack">'+prompts.map(function(p,i){ return '<div class="prompt"><div class="pt">'+esc(p[0])+'</div><div class="pb">'+esc(p[1])+'</div><button class="btn ghost small" type="button" data-act="copy-prompt">'+ICON.copy+'<span>Copy</span></button></div>'; }).join("")+'</div></div></div></div>';
 }
 
@@ -812,7 +813,7 @@ if("serviceWorker" in navigator && location.protocol!=="file:"){
 
 /* ---------------- boot ---------------- */
 CUR=defaultDay();
-var h0=location.hash.slice(1);
+var h0=location.hash.slice(1); if(h0==="claude"){ h0="ai"; try{ history.replaceState(null,"","#ai"); }catch(e){} }
 if(/^w\d{1,2}d[1-7]$/.test(h0) && DAYS.some(function(d){ return d.id===h0; })){ VIEW="today"; CUR=DAYS.find(function(d){ return d.id===h0; }); }
 else if(VIEWS.indexOf(h0)>=0) VIEW=h0;
 else if(h0==="sync"){ VIEW="settings"; }
