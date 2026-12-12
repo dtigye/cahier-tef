@@ -104,7 +104,36 @@ var DETECT = {
   food: [/mange|repas|riz|poulet|gâteau|plat/iu, "What you will eat"],
   home: [/maison|appartement|chambre/iu, "Your home"],
   problem: [/trop (petit|grand)|taille|problème/iu, "The problem (trop petite, la taille …)"],
-  places: [/(?<![\p{L}])(au|à la|à l')\s+(marché|banque|poste|pharmacie|hôpital|supermarché|gare|aéroport|parc|bibliothèque|musée|magasin|cinéma|église|mosquée|travail|bureau|centre-ville)/iu, "Places (au marché, à la banque …)"]
+  places: [/(?<![\p{L}])(au|à la|à l')\s+(marché|banque|poste|pharmacie|hôpital|supermarché|gare|aéroport|parc|bibliothèque|musée|magasin|cinéma|église|mosquée|travail|bureau|centre-ville)/iu, "Places (au marché, à la banque …)"],
+  pc: [/(?<![\p{L}])(ai|as|a|avons|avez|ont|suis|es|est|sommes|êtes|sont)\s+(?:pas\s+|jamais\s+|déjà\s+|bien\s+|beaucoup\s+)?\p{L}+(é|ée|és|ées|i|is|it|u|ue|us|ert|ort|ait|eint|int|ou)(?![\p{L}])/iu, "Passé composé (j'ai mangé, je suis allé)"],
+  etre_pc: [/(?<![\p{L}])(suis|es|est|sommes|êtes|sont)\s+(allée?s?|venue?s?|arrivée?s?|partie?s?|sortie?s?|entrée?s?|rentrée?s?|restée?s?|tombée?s?|née?s?|morte?s?|montée?s?|descendue?s?|retournée?s?|devenue?s?|revenue?s?|passée?s?)(?![\p{L}])/iu, "Passé composé with être (je suis allé)"],
+  imp: [/(?<![\p{L}])\p{L}+(ais|ait|ions|iez|aient)(?![\p{L}])/iu, "Imparfait (j'étais, il faisait)"],
+  futs: [/(?<![\p{L}])\p{L}+(rai|ras|ra|rons|rez|ront)(?![\p{L}])/iu, "Futur simple (je travaillerai)"],
+  cond: [/(?<![\p{L}])\p{L}+(rais|rait|rions|riez|raient)(?![\p{L}])/iu, "Conditionnel (je voudrais, ce serait)"],
+  si_hyp: [/(?<![\p{L}])si\s+(?:j'|tu|il|elle|on|nous|vous|ils|elles)\s*\p{L}+(ais|ait|ions|iez|aient)/iu, "Si + imparfait → conditionnel"],
+  subj: [/(il faut|je veux|je voudrais|bien|pour|avant|à condition|il est (?:important|essentiel|nécessaire)|je ne pense pas|je doute|je suis (?:content|contente|heureux|heureuse|triste))\s+qu/iu, "A subjunctive trigger (il faut que, bien que …)"],
+  rel: [/(?<![\p{L}])(qui|que|qu'|dont|où)(?![\p{L}])/iu, "Relative pronouns (qui, que, dont, où)"],
+  dontou: [/(?<![\p{L}])(dont|où)(?![\p{L}])/iu, "dont / où"],
+  conn: [/(d'abord|ensuite|puis|de plus|en outre|par ailleurs|cependant|pourtant|néanmoins|en revanche|donc|alors|c'est pourquoi|ainsi|enfin|finalement|soudain|tout à coup|à ce moment-là|heureusement|malheureusement|en conclusion|pour conclure)/iu, "Linking words (d'abord, cependant, donc …)"],
+  cause: [/(parce que|car|puisque|grâce à|à cause de|étant donné|en raison de|donc|c'est pourquoi|si bien que|par conséquent)/iu, "Cause and consequence (car, donc, grâce à …)"],
+  concess: [/(bien que|quoique|même si|malgré|pourtant|cependant|alors que|tandis que|en revanche|néanmoins|avoir beau)/iu, "Concession or contrast (bien que, même si, malgré …)"],
+  opin: [/(je pense que|je crois que|je trouve que|à mon avis|selon moi|d'après moi|il me semble que|je suis convaincue? que|pour ma part)/iu, "Your opinion (à mon avis, je pense que …)"],
+  agree: [/(d'accord|je partage|je ne partage pas|vous avez raison|tu as raison|au contraire|certes)/iu, "Agree or disagree (je suis d'accord, certes …)"],
+  compar: [/(plus|moins|aussi)\s+[\p{L}' -]{2,30}\s+que|meilleure?s?|mieux/iu, "A comparison (plus … que, meilleur)"],
+  objpron: [/(?<![\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles|ne|n')\s+(le|la|les|l'|lui|leur|y|en)\s*\p{L}/iu, "An object pronoun (je le vois, je lui parle, j'y vais)"],
+  yen: [/(?<![\p{L}])(y|en)\s+\p{L}|(?<![\p{L}])[jmtsn]'(y|en)(?![\p{L}])/iu, "y or en"],
+  passive: [/(est|sont|a été|ont été|sera|seront|était|étaient)\s+\p{L}+(é|ée|és|ées|is|ise|it|ite|u|ue|us)\s+par(?![\p{L}])/iu, "A passive (… est organisé par …)"],
+  pqp: [/(avais|avait|avions|aviez|avaient|étais|était|étions|étiez|étaient)\s+(?:déjà\s+|pas\s+)?\p{L}+(é|ée|és|ées|i|is|u|ue|us|it|ert)(?![\p{L}])/iu, "Plus-que-parfait (j'avais fini)"],
+  gerund: [/(?<![\p{L}])en\s+\p{L}+ant(?![\p{L}])/iu, "A gerund (en travaillant)"],
+  formal: [/(madame|monsieur|je vous prie|veuillez|je me permets|dans l'attente|cordialement|salutations)/iu, "Formal letter formulas (Madame, Monsieur … Veuillez agréer …)"],
+  advice: [/(tu devrais|vous devriez|il faudrait|à ta place|à votre place|je te conseille|je vous conseille|il vaut mieux)/iu, "Advice (tu devrais, à ta place …)"],
+  goalpour: [/(pour que|afin que|afin de|dans le but de)/iu, "Purpose (pour que, afin de)"],
+  numbers: [/\d|pour cent|%|million|milliard|moitié|tiers|quart/iu, "Figures or proportions"],
+  question10: [/\?/u, "Questions (?)"],
+  reported: [/(il|elle|ils|elles|on)\s+(dit|a dit|demande|a demandé|explique|a expliqué|répond|a répondu)\s+(que|qu'|si|s'|de)/iu, "Reported speech (il dit que, elle demande si)"],
+  reflpc: [/(?<![\p{L}])(me|te|se|nous|vous)\s+(suis|es|est|sommes|êtes|sont)\s+\p{L}+|(?<![\p{L}])(m'|t'|s')(es|est|étais|était)\s+\p{L}+/iu, "Reflexive verbs in the past (je me suis levé)"],
+  year: [/(?<![\d])(19|20)\d{2}(?![\d])/u, "A year (en 1990)"],
+  miseenrelief: [/c'est\s+[\p{L}' -]{1,40}\s+(qui|que)|ce qui|ce que|ce dont/iu, "Emphasis (c'est … qui / ce qui …)"]
 };
 var TASKS = {
   w1d1:["greet","name","job","live","langs","why"], w1d2:["family","indef","def"], w1d3:["time","nous","vous"], w1d4:[["q",6],"estceque","qword",["neg",2]],
@@ -162,6 +191,7 @@ function makeChecker(DAYS){
     // 2. elision
     each(rx(B+"(je|me|te|se|le|la|ne|de|que)\\s+(["+VOW+"][\\p{L}-]*)"), function(m){
       var w = m[2].toLowerCase(), a = m[1];
+      if(text.charAt(m.index-1)==="-") return;
       if(/^y/.test(w) && w!=="y") return;
       if(["oui","onze","un","une","ouate","huit"].indexOf(w)>=0 && /^(le|la|de)$/i.test(a)) return;
       if(a.toLowerCase()==="la" && w==="une") return;
@@ -197,6 +227,8 @@ function makeChecker(DAYS){
       if(text.charAt(m.index-1)==="-") return;
       if(["y","a"].indexOf(m[3].toLowerCase())>=0 && /il$/i.test(m[1])) return;
       if(m[3].toLowerCase()==="ai" && m[4]==="plus") return;
+      if(/^plus$/i.test(m[4]) && /^\s+(tôt|tard|vite|souvent|loin|près|longtemps|lentement|facilement|fort|cher)(?![\p{L}])/iu.test(text.slice(m.index+m[0].length))) return;
+      if(/^plus$/i.test(m[4]) && /^\s+(de|d'|que|qu')\s*(\d|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|vingt|trente|quarante|cinquante|cent|mille|la moitié|un|une)/i.test(text.slice(m.index+m[0].length))) return;
       if(NOT_VERB.indexOf(m[3].toLowerCase())>=0) return;
       var pre = m[2]||"", v = m[3], ne = (!pre && VOW.indexOf(v.charAt(0))>=0) || /^[mtsl]'/i.test(pre) ? "n'" : "ne ";
       add("error","missing-ne", m[0], m[1]+" "+(pre ? (ne==="n'" && pre.length<3 ? "ne "+pre : ne+pre.trim()+" ") : ne)+v+" "+m[4], "Written French needs both parts: ne … pas.", m.index); });
@@ -273,6 +305,7 @@ function makeChecker(DAYS){
         if(/^(?:\p{L}+)(er|ir|re)$/u.test(vl)) continue;
         add("check","agree-nous", "nous "+v, sug ? "nous "+sug : "", "With nous, the verb ends in -ons: nous parlons, nous mangeons.", 0);
       } else if(tk==="vous" && !/ez$/.test(vl) && ["êtes","faites","dites"].indexOf(vl)<0){
+        if(["prie","remercie","souhaite","adresse","écris","contacte","envoie","informe","demande","propose","rappelle","confirme"].indexOf(vl)>=0 && /(?:^|[^\p{L}])je\s+(?:ne\s+)?vous\s/iu.test(text)) continue;
         if(/^(?:\p{L}+)(er|ir|re)$/u.test(vl)) continue;
         var sv = /e$/.test(vl) ? vl.slice(0,-1)+"ez" : /es$/.test(vl) ? vl.slice(0,-2)+"ez" : "";
         add("check","agree-vous", "vous "+v, sv ? "vous "+sv : "", "With vous, the verb ends in -ez: vous parlez (except êtes, faites, dites).", 0);
@@ -300,7 +333,7 @@ function makeChecker(DAYS){
     // ---- task coverage, length, vocabulary ----
     var low = text.toLowerCase(), coverage = [];
     var countOf = function(re){ var g = new RegExp(re.source, re.flags.indexOf("g")>=0 ? re.flags : re.flags+"g"); return (text.match(g)||[]).length; };
-    (TASKS[opts.dayId] && opts.kind!=="speak" ? TASKS[opts.dayId] : []).forEach(function(t){
+    ((opts.tasks || TASKS[opts.dayId]) && opts.kind!=="speak" ? (opts.tasks || TASKS[opts.dayId]) : []).forEach(function(t){
       var key = Array.isArray(t) ? t[0] : t, n = Array.isArray(t) ? t[1] : 1, det = DETECT[key]; if(!det) return;
       var c = n>1 ? countOf(det[0]) : (det[0].test(text) ? 1 : 0);
       coverage.push({ key: key, label: det[1]+(n>1 ? " ×"+n : ""), ok: c>=n, have: c, need: n });

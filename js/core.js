@@ -17,13 +17,14 @@ function nextMonday(from){ var d = new Date(from.getFullYear(), from.getMonth(),
 function today(){ var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
 
 /* ---------- state ---------- */
-function emptyState(){ return { app: APP, schema: SCHEMA, settings: { startDate: DEFAULT_START, gender: "", resetAt: 0, ts: 0 }, log: {}, errors: {} }; }
+function emptyState(){ return { app: APP, schema: SCHEMA, settings: { startDate: DEFAULT_START, gender: "", resetAt: 0, ts: 0 }, log: {}, errors: {}, mocks: {} }; }
 function normalize(s){
   var e = emptyState();
   if(!s || typeof s !== "object") return e;
   e.settings = Object.assign(e.settings, s.settings || {});
   e.log = (s.log && typeof s.log === "object") ? s.log : {};
   e.errors = (s.errors && typeof s.errors === "object") ? s.errors : {};
+  e.mocks = (s.mocks && typeof s.mocks === "object") ? s.mocks : {};
   return e;
 }
 function stamp(doc){ return doc ? (typeof doc.ts === "number" ? doc.ts : (Date.parse(doc.updatedAt) || 0)) : 0; }
@@ -53,14 +54,15 @@ function merge(local, remote){
   var sL = local.settings, sR = remote.settings, settings, setL = false, setR = false;
   if(stamp(sR) > stamp(sL)){ settings = sR; setL = true; } else if(stamp(sL) > stamp(sR)){ settings = sL; setR = true; } else settings = sL;
   var resetAt = Math.max(sL.resetAt||0, sR.resetAt||0);
-  var lg = mergeMaps(local.log, remote.log), er = mergeMaps(local.errors, remote.errors);
-  var pl = prune(lg.out, resetAt), pe = prune(er.out, resetAt);
-  var state = { app: APP, schema: SCHEMA, settings: settings, log: pl.out, errors: pe.out };
-  var localChanged = setL || lg.aChanged || er.aChanged || ((pl.dropped || pe.dropped) && hasOld(local, resetAt));
-  var remoteChanged = setR || lg.bChanged || er.bChanged || ((pl.dropped || pe.dropped) && hasOld(remote, resetAt));
+  var lg = mergeMaps(local.log, remote.log), er = mergeMaps(local.errors, remote.errors), mk = mergeMaps(local.mocks, remote.mocks);
+  var pl = prune(lg.out, resetAt), pe = prune(er.out, resetAt), pm = prune(mk.out, resetAt);
+  var state = { app: APP, schema: SCHEMA, settings: settings, log: pl.out, errors: pe.out, mocks: pm.out };
+  var anyDrop = pl.dropped || pe.dropped || pm.dropped;
+  var localChanged = setL || lg.aChanged || er.aChanged || mk.aChanged || (anyDrop && hasOld(local, resetAt));
+  var remoteChanged = setR || lg.bChanged || er.bChanged || mk.bChanged || (anyDrop && hasOld(remote, resetAt));
   return { state: state, localChanged: localChanged, remoteChanged: remoteChanged };
 }
-function hasOld(s, resetAt){ var old = function(m){ return Object.keys(m).some(function(k){ return stamp(m[k]) < resetAt; }); }; return old(s.log) || old(s.errors); }
+function hasOld(s, resetAt){ var old = function(m){ return Object.keys(m).some(function(k){ return stamp(m[k]) < resetAt; }); }; return old(s.log) || old(s.errors) || old(s.mocks || {}); }
 
 /* ---------- browser storage ---------- */
 function safeGet(k){ try { var v = localStorage.getItem(k); return v == null ? null : JSON.parse(v); } catch(e){ return null; } }
@@ -71,7 +73,7 @@ function loadDevice(){ return Object.assign({ rate: 0.9, voice: "", strict: fals
 function saveDevice(d){ return safeSet(DEV_KEY, d); }
 
 /* ---------- export / import ---------- */
-function exportState(s){ var n = normalize(s); return { app: APP, schema: SCHEMA, exported: new Date().toISOString(), settings: n.settings, log: n.log, errors: n.errors }; }
+function exportState(s){ var n = normalize(s); return { app: APP, schema: SCHEMA, exported: new Date().toISOString(), settings: n.settings, log: n.log, errors: n.errors, mocks: n.mocks }; }
 function parseImport(text){
   var obj; try { obj = JSON.parse(text); } catch(e){ throw new Error("That file isn't a Cahier TEF backup (it isn't valid JSON)."); }
   if(!obj || obj.app !== APP) throw new Error("That file isn't a Cahier TEF backup.");
