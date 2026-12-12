@@ -21,6 +21,7 @@ var FEM_PLACES = "France|Belgique|Suisse|Ontario|Alberta|Afrique|Europe|Angleter
 var JOBS = "étudiant|étudiante|ingénieur|ingénieure|infirmier|infirmière|médecin|comptable|enseignant|enseignante|avocat|avocate|professeur|professeure|vendeur|vendeuse|chauffeur|informaticien|informaticienne|directeur|directrice|banquier|banquière|cuisinier|cuisinière|secrétaire|journaliste|pharmacien|pharmacienne|technicien|technicienne|fermier|fermière|commerçant|commerçante";
 var DAYS_MONTHS = ["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche","Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
 var PRON_SKIP = ["ne","n'","me","te","se","m'","t'","s'","le","la","les","l'","lui","leur","y","en","nous","vous"];
+var HOMO = ["poste","tour","livre","mode","manche","voile","mémoire","critique","somme","physique","vase","moule","solde","office","pendule","garde","vapeur","crêpe","radio"];
 var NOT_VERB = ["aussi","deux","trois","tous","toutes","et","avec","mêmes","même","ensemble","non","oui","à","au","aux","en","chez","pour","de","du","des","un","une","dans","sur","ou","mais","qui","que"];
 var ACCENTS = {
   etudiant:"étudiant", etudiante:"étudiante", etudiants:"étudiants", etudier:"étudier", etudie:"étudie", etudies:"étudies", etudions:"étudions", etudiez:"étudiez",
@@ -110,17 +111,25 @@ var DETECT = {
   imp: [/(?<![\p{L}])\p{L}+(ais|ait|ions|iez|aient)(?![\p{L}])/iu, "Imparfait (j'étais, il faisait)"],
   futs: [/(?<![\p{L}])\p{L}+(rai|ras|ra|rons|rez|ront)(?![\p{L}])/iu, "Futur simple (je travaillerai)"],
   cond: [/(?<![\p{L}])\p{L}+(rais|rait|rions|riez|raient)(?![\p{L}])/iu, "Conditionnel (je voudrais, ce serait)"],
-  si_hyp: [/(?<![\p{L}])si\s+(?:j'|tu|il|elle|on|nous|vous|ils|elles)\s*\p{L}+(ais|ait|ions|iez|aient)/iu, "Si + imparfait → conditionnel"],
+  si_hyp: [/(?<![\p{L}])(?:si\s+|s')[^.!?;\n]{0,40}?(?<![\p{L}])\p{L}+(ais|ait|ions|iez|aient)(?![\p{L}])/iu, "Si + imparfait → conditionnel"],
   subj: [/(il faut|je veux|je voudrais|bien|pour|avant|à condition|il est (?:important|essentiel|nécessaire)|je ne pense pas|je doute|je suis (?:content|contente|heureux|heureuse|triste))\s+qu/iu, "A subjunctive trigger (il faut que, bien que …)"],
   rel: [/(?<![\p{L}])(qui|que|qu'|dont|où)(?![\p{L}])/iu, "Relative pronouns (qui, que, dont, où)"],
   dontou: [/(?<![\p{L}])(dont|où)(?![\p{L}])/iu, "dont / où"],
-  conn: [/(d'abord|ensuite|puis|de plus|en outre|par ailleurs|cependant|pourtant|néanmoins|en revanche|donc|alors|c'est pourquoi|ainsi|enfin|finalement|soudain|tout à coup|à ce moment-là|heureusement|malheureusement|en conclusion|pour conclure)/iu, "Linking words (d'abord, cependant, donc …)"],
+  conn: [/(d'abord|ensuite|puis|de plus|en effet|par contre|certes|d'une part|d'autre part|en somme|toutefois|par conséquent|en outre|par ailleurs|cependant|pourtant|néanmoins|en revanche|donc|alors|c'est pourquoi|ainsi|enfin|finalement|soudain|tout à coup|à ce moment-là|heureusement|malheureusement|en conclusion|pour conclure)/iu, "Linking words (d'abord, cependant, donc …)"],
   cause: [/(parce que|car|puisque|grâce à|à cause de|étant donné|en raison de|donc|c'est pourquoi|si bien que|par conséquent)/iu, "Cause and consequence (car, donc, grâce à …)"],
-  concess: [/(bien que|quoique|même si|malgré|pourtant|cependant|alors que|tandis que|en revanche|néanmoins|avoir beau)/iu, "Concession or contrast (bien que, même si, malgré …)"],
+  concess: [/(certes|par contre|il est vrai que|toutefois|bien que|quoique|même si|malgré|pourtant|cependant|alors que|tandis que|en revanche|néanmoins|avoir beau)/iu, "Concession or contrast (bien que, même si, malgré …)"],
   opin: [/(je pense que|je crois que|je trouve que|à mon avis|selon moi|d'après moi|il me semble que|je suis convaincue? que|pour ma part)/iu, "Your opinion (à mon avis, je pense que …)"],
   agree: [/(d'accord|je partage|je ne partage pas|vous avez raison|tu as raison|au contraire|certes)/iu, "Agree or disagree (je suis d'accord, certes …)"],
   compar: [/(plus|moins|aussi)\s+[\p{L}' -]{2,30}\s+que|meilleure?s?|mieux/iu, "A comparison (plus … que, meilleur)"],
   objpron: [/(?<![\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles|ne|n')\s+(le|la|les|l'|lui|leur|y|en)\s*\p{L}/iu, "An object pronoun (je le vois, je lui parle, j'y vais)"],
+  quote: [/«[^»]{3,}»/u, "A quotation (« … », a déclaré …)"],
+  source: [/(?<![\p{L}])(selon|d'après)\s+\p{L}/iu, "A source (selon …, d'après …)"],
+  timemark: [/(la veille|le lendemain|ce jour-là|à ce moment-là|plus tard|au bout d|dès que|dès qu'|auparavant|la semaine suivante|le mois suivant|l'année suivante)/iu, "Past time markers (la veille, le lendemain …)"],
+  demopron: [/(?<![\p{L}])(celui|celle|ceux|celles)(?![\p{L}])/iu, "celui, celle, ceux, celles"],
+  adverb: [/(?<![\p{L}])(?!(?:apparte|parle|charge|héberge|testa|ci|rende|verse|prélève|finance|classe|déplace|loge|mo|paie|gouverne|com|docu|départe|traite|enseigne|événe|évène|bâti|médica|senti|développe|change|environne|établisse|investisse|rembourse|recrute|déménage|élé|argu|instru|monu|seg|supplé|ali|engage|fonctionne|aménage|abonne|comporte|place|règle|lance|mouve|juge|stationne|commence|renseigne|li|ver|cle|ce|se|ju|équipe|ense|paye|rapproche|arrondisse|accompagne|tempéra|vête|logi|réchauffe|licencie|recense|fréquente|rassemble|regroupe|traite|bouleverse|encourage|avance|éloigne|clavarde)ment(?![\p{L}]))\p{L}{3,}ment(?![\p{L}])/iu, "Adverbs in -ment (rapidement, couramment)"],
+  pj: [/(ci-joint|pièces? jointes?|vous trouverez ci|veuillez trouver)/iu, "Mention the attachment (Vous trouverez ci-joint …)"],
+  superl: [/(?<![\p{L}])(le|la|les|l')\s*(plus|moins)\s+\p{L}{3,}|(?<![\p{L}])(le|la|les)\s+meilleure?s?|(?<![\p{L}])le mieux/iu, "A superlative (le plus …, le meilleur)"],
+  pronorder: [/(?<![\p{L}])(me|te|nous|vous|se)\s+(le|la|les)(?![\p{L}])|(?<![\p{L}])[mts]'(en|y)(?![\p{L}])\s|(?<![\p{L}])(le|la|les)\s+(lui|leur)(?![\p{L}])|-(le|la|les)-(moi|toi|lui|nous|vous|leur)|(?<![\p{L}])(lui|leur)\s+en(?![\p{L}])/iu, "Two pronouns together (je te le donne, donne-le-moi)"],
   yen: [/(?<![\p{L}])(y|en)\s+\p{L}|(?<![\p{L}])[jmtsn]'(y|en)(?![\p{L}])/iu, "y or en"],
   passive: [/(est|sont|a été|ont été|sera|seront|était|étaient)\s+\p{L}+(é|ée|és|ées|is|ise|it|ite|u|ue|us)\s+par(?![\p{L}])/iu, "A passive (… est organisé par …)"],
   pqp: [/(avais|avait|avions|aviez|avaient|étais|était|étions|étiez|étaient)\s+(?:déjà\s+|pas\s+)?\p{L}+(é|ée|és|ées|i|is|u|ue|us|it|ert)(?![\p{L}])/iu, "Plus-que-parfait (j'avais fini)"],
@@ -154,6 +163,10 @@ function makeChecker(DAYS){
   var VOCAB_CORE = {};
   (DAYS||[]).forEach(function(d){ (d.vocab||[]).forEach(function(v){
     var fr = v[0], parts = fr.split(" / ");
+    var lela = fr.match(/^(?:le|la|l')\s*\/\s*(?:le|la)\s+([\p{L}-]+)$/u);
+    if(lela){ GENDER[lela[1].toLowerCase()] = "x"; return; }
+    var both = parts.length===2 && parts.map(function(x){ var q = x.trim().match(/^(?:le|la)\s+([\p{L}-]+)$/u); return q ? q[1].toLowerCase() : null; });
+    if(both && both[0] && both[0]===both[1]){ GENDER[both[0]] = "x"; return; }
     parts.forEach(function(part, i){
       part = part.trim(); var m;
       if((m = part.match(/^(le|la)\s+([\p{L}-]+)/u))){ if(!(m[2] in GENDER) || GENDER[m[2]]!=="x") GENDER[m[2].toLowerCase()] = m[1]==="le" ? "m" : "f"; }
@@ -223,8 +236,9 @@ function makeChecker(DAYS){
       if(BE_FORMS.indexOf(m[1].toLowerCase())>=0) return;
       var next = m[4]||"", de = next && VOW.indexOf(next.charAt(0))>=0 ? "d'" : "de ";
       add("error","pas-de", m[0], m[0].replace(rx(B+"(pas|jamais|plus)\\s+(une|un|des)"+E+"\\s*"), "$1 "+de), "After a negative, un / une / des become de: je n'ai pas de voiture.", m.index); });
-    each(rx(B+"(je|tu|il|elle|on|nous|vous|ils|elles)\\s+(?!ne"+E+"|n')((?:me|te|se|le|la|les|y|en)\\s+|(?:m'|t'|s'|l'))?(\\p{L}+)\\s+(pas|jamais|plus|rien|personne)"+E), function(m){
+    each(rx(B+"(je|tu|il|elle|on|nous|vous|ils|elles)\\s+(?!ne"+E+"|n')((?:me|te|se|le|la|les|y|en)\\s+|(?:m'|t'|s'|l'))?(\\p{L}+)\\s+(pas|jamais|rien|personne)"+E), function(m){
       if(text.charAt(m.index-1)==="-") return;
+      if(/(?:^|[^\p{L}])(?:ne\s+|n')$/iu.test(text.slice(Math.max(0,m.index-5), m.index))) return;
       if(["y","a"].indexOf(m[3].toLowerCase())>=0 && /il$/i.test(m[1])) return;
       if(m[3].toLowerCase()==="ai" && m[4]==="plus") return;
       if(/^plus$/i.test(m[4]) && /^\s+(tôt|tard|vite|souvent|loin|près|longtemps|lentement|facilement|fort|cher)(?![\p{L}])/iu.test(text.slice(m.index+m[0].length))) return;
@@ -232,14 +246,14 @@ function makeChecker(DAYS){
       if(NOT_VERB.indexOf(m[3].toLowerCase())>=0) return;
       var pre = m[2]||"", v = m[3], ne = (!pre && VOW.indexOf(v.charAt(0))>=0) || /^[mtsl]'/i.test(pre) ? "n'" : "ne ";
       add("error","missing-ne", m[0], m[1]+" "+(pre ? (ne==="n'" && pre.length<3 ? "ne "+pre : ne+pre.trim()+" ") : ne)+v+" "+m[4], "Written French needs both parts: ne … pas.", m.index); });
-    each(rx(B+"il y a\\s+(pas|plus|jamais|rien)"+E), function(m){ add("error","missing-ne", m[0], "il n'y a "+m[1], "il n'y a pas (de) …", m.index); });
+    each(rx(B+"il y a\\s+(pas|jamais|rien)"+E), function(m){ add("error","missing-ne", m[0], "il n'y a "+m[1], "il n'y a pas (de) …", m.index); });
     each(rx(B+"j'(\\p{L}+)\\s+(pas|jamais|plus|rien)"+E), function(m){
       if(m[1].toLowerCase()==="ai" && m[2]==="plus") return;
       add("error","missing-ne", m[0], "je n'"+m[1]+" "+m[2], "je + ne → je n'aime pas.", m.index); });
 
     // 6. à/de + article, countries, cities
     [["à le","au"],["à les","aux"]].forEach(function(p){ each(rx(B+p[0]+E), function(m){ add("error","contraction", m[0], p[1], p[0]+" always becomes "+p[1]+".", m.index); }); });
-    [["de le","du"],["de les","des"]].forEach(function(p){ each(rx(B+p[0]+E), function(m){ add("check","contraction", m[0], p[1], p[0]+" usually becomes "+p[1]+" (except before an infinitive: de le faire).", m.index); }); });
+    [["de le","du"],["de les","des"]].forEach(function(p){ each(rx(B+p[0]+E), function(m){ if(/^\s+(?:\p{L}+(?:er|ir|re|oir)|faire|dire|voir)(?![\p{L}])/iu.test(text.slice(m.index+m[0].length))) return; add("check","contraction", m[0], p[1], p[0]+" usually becomes "+p[1]+" (except before an infinitive: de le faire).", m.index); }); });
     each(rx(B+"(en|à)\\s+("+MASC_PLACES+")"+E, "gu"), function(m){
       if(m[1]==="à" && m[2]==="Québec") return;
       add("error","country", m[0], "au "+m[2], m[2]+" is masculine: au "+m[2]+".", m.index); });
@@ -263,7 +277,7 @@ function makeChecker(DAYS){
     var SWAP = { le:"la", la:"le", un:"une", une:"un", ce:"cette", cet:"cette", cette:"ce", mon:"ma", ma:"mon", ton:"ta", ta:"ton", son:"sa", sa:"son" };
     each(rx(B+"(le|la|un|une|ce|cet|cette|mon|ma|ton|ta|son|sa)\\s+([\\p{L}-]+)"+E), function(m){
       var art = m[1].toLowerCase(), noun = m[2].toLowerCase(), g = GENDER[noun];
-      if(!g || g==="x") return;
+      if(!g || g==="x" || HOMO.indexOf(noun)>=0) return;
       var startsV = VOW.indexOf(noun.charAt(0))>=0;
       if(startsV && /^(mon|ton|son|cet)$/.test(art)) return;
       if(ART[art]===g) return;
