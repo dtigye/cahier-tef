@@ -369,6 +369,7 @@ function makeChecker(DAYS){
       if(tk==="nous" && !/ons$/.test(vl) && vl!=="sommes"){
         var sug = /e$/.test(vl) ? (/ge$/.test(vl) ? vl+"ons" : /ce$/.test(vl) ? vl.slice(0,-2)+"çons" : vl.slice(0,-1)+"ons") : "";
         if(/^(?:\p{L}+)(er|ir|re)$/u.test(vl)) continue;
+        if(/(?:ent|ont|aient|ait)$/.test(vl) && i>0) continue;
         add("check","agree-nous", "nous "+v, sug ? "nous "+sug : "", "With nous, the verb ends in -ons: nous parlons, nous mangeons.", 0);
       } else if(tk==="vous" && !/ez$/.test(vl) && ["êtes","faites","dites"].indexOf(vl)<0){
         if(/(?:ra|ront|rait|raient|ait|aient)$/.test(vl)) continue;

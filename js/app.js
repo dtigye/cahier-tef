@@ -1,7 +1,7 @@
 /* Cahier TEF app: offline-first UI. State lives on the device (localStorage) and syncs to a private GitHub file when online. */
 (function(){
 "use strict";
-var VERSION = "2.2.6";
+var VERSION = "2.2.7";
 var Core = window.CahierCore, DAYS = window.CAHIER_INDEX, PHASES = window.CAHIER_PHASES, PACKS = window.CahierPacks, CHECK = window.makeChecker([]);
 var BLOCKS = {
   lesson:[["vocab","Vocabulary","Vocabulaire",20],["grammar","Grammar","Grammaire",20],["listen","Listening","Compréhension orale",25],["read","Reading","Compréhension écrite",15],["speak","Speaking","Expression orale",20],["write","Writing","Expression écrite",15],["log","Review & log","Bilan",5]],
@@ -386,7 +386,7 @@ function speakBlock(d){
       '<div class="row" style="margin:6px 0 10px"><button class="btn small" type="button" data-act="drill">'+ICON.play+'<span>Play the drill</span></button><span class="muted small">Repeat each one aloud, then record yourself and compare.</span></div>'+
       '<div class="drill">'+d.pron.drill.map(function(w){ return '<div class="exl">'+sayBtn(w[0])+'<div>'+esc(w[0])+'<span class="en">'+esc(w[1])+'</span></div></div>'; }).join("")+'</div><hr class="rule">';
   }
-  h+='<h3>'+esc(Sp.title||(d.kind==="lesson"?"Speaking task":(d.kind==="production"?"Speaking simulation":(d.kind==="assessment"?"Speaking recording":"Speaking"))))+' <span class="muted small">'+esc(Sp.target||"")+'</span></h3><p class="prose">'+esc(Sp.prompt)+'</p>'+
+  h+='<h3>'+esc(Sp.title||(d.kind==="lesson"?"Speaking task":(d.kind==="production"?"Speaking simulation":(d.kind==="assessment"?"Speaking recording":"Speaking"))))+' <span class="muted small">'+esc(Sp.target||"")+'</span></h3><p class="prose">'+esc(Sp.prompt)+'</p>'+(Sp.doc?'<div class="model"><div class="text-fr" style="white-space:pre-line">'+esc(Sp.doc)+'</div></div>':'')+
     '<p class="muted small">Record yourself with your phone\'s voice recorder. Use the timer. Listen back once before you check the model.</p>'+((Sp.frames||[]).length?'<div class="sub">Useful sentence frames</div><div class="frames">'+Sp.frames.map(function(f){ return '<div class="frame">'+sayBtn(f)+'<div>'+esc(f)+'</div></div>'; }).join("")+'</div>':'');
   if(Sp.model) h+='<div class="row" style="margin-top:10px"><button class="btn" type="button" data-act="toggle" data-target="model-speak">Show the model answer</button></div><div id="model-speak" hidden><div class="model">'+player(Sp.model,"Model answer",false)+'<div class="text-fr">'+esc(Sp.model)+'</div><div class="trans">'+esc(Sp.modelEn||"")+'</div></div></div>';
   h+='<div class="sub">Check what you said</div><p class="muted small">Type what you said (or use your phone keyboard\'s microphone). The checker works offline; it can\'t hear your pronunciation.</p>'+
@@ -401,10 +401,10 @@ function selfScore(d,key,title,crit){
 }
 function writeBlock(d){
   var W=d.write, L=logOf(d.id);
-  var h=(W.title?'<h3>'+esc(W.title)+'</h3>':'')+'<p class="prose">'+esc(W.prompt)+'</p><p class="muted small">Target: '+esc(W.words)+'. Write without a dictionary first, then check.</p>'+
+  var h=(W.title?'<h3>'+esc(W.title)+'</h3>':'')+'<p class="prose">'+esc(W.prompt)+'</p>'+(W.doc?'<div class="model"><div class="text-fr" style="white-space:pre-line">'+esc(W.doc)+'</div></div>':'')+'<p class="muted small">Target: '+esc(W.words)+'. Write without a dictionary first, then check.</p>'+
     '<textarea id="writeText" placeholder="Écrivez ici…">'+esc(L.writing||"")+'</textarea>'+
     '<div class="row" style="margin-top:8px"><span class="wc" id="wc">0 words</span><span style="flex:1"></span><button class="btn primary" type="button" data-act="check-write">'+ICON.check+'<span>Check my writing</span></button><button class="btn" type="button" data-act="copy-write">'+ICON.copy+'<span>Copy for Claude</span></button></div>'+
-    '<div id="rep-write"></div><div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="toggle" data-target="model-write">Show a model answer</button></div><div id="model-write" hidden><div class="model"><div class="text-fr">'+esc(W.model||"")+'</div></div></div>';
+    '<div id="rep-write"></div>'+(W.model?'<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="toggle" data-target="model-write">Show a model answer</button></div><div id="model-write" hidden><div class="model">'+(W.modelA?'<div class="sub">Section A</div><div class="text-fr">'+esc(W.modelA)+'</div><div class="sub">Section B</div>':'')+'<div class="text-fr">'+esc(W.model)+'</div></div></div>':'');
   if(d.kind==="assessment" || W.score) h+=selfScore(d,"writeScore","Score your writing (1–5)",["Task completion","Organisation","Grammar","Vocabulary","Coherence"]);
   return h;
 }
@@ -543,7 +543,7 @@ function refreshDayStatus(){
     var tot=rd.reduce(function(s,x){ return s+minutesOf(x); },0), vocabDone=rd.filter(isDone).reduce(function(s,x){ return s+(x.nv||(x.vocab||[]).length); },0);
     var ls=pr.map(function(x){ return pct(x,"listen"); }).filter(function(x){ return x!=null; }), rs=pr.map(function(x){ return pct(x,"read"); }).filter(function(x){ return x!=null; });
     var avg=function(a){ return a.length?Math.round(a.reduce(function(p,q){ return p+q; },0)/a.length)+"%":"—"; };
-    var vals={hours:(tot/60).toFixed(1)+" h",vocab:vocabDone+" studied"+(L.vocabTest?" · "+Math.round(100*L.vocabTest.s/L.vocabTest.t)+"% on test":""),listen:avg(ls),read:avg(rs),speak:L.speakingMin!=null?L.speakingMin+" min":"—",write:L.writingWords!=null?L.writingWords+" words":"—",grammar:L.ex&&L.ex.g?L.ex.g.s+"/"+L.ex.g.t+" on test":"—",gate:(function(){ var g=tefGate(); if(!g.count) return "No full mocks logged on the TEF page yet"; return g.last.map(function(x){ var m=mockMin(x[1]); return "NCLC "+(m==null?"—":m); }).join(" · ")+(g.ok?" · ready to book":" · not yet"); })(),tefest:(function(){ var e=miniMockEstimate(d); return "L "+e.l+" · R "+e.r+" · W "+e.w+" · S "+e.s; })()};
+    var vals={hours:(tot/60).toFixed(1)+" h",vocab:vocabDone+" studied"+(L.vocabTest?" · "+Math.round(100*L.vocabTest.s/L.vocabTest.t)+"% on test":""),listen:avg(ls),read:avg(rs),speak:L.speakingMin!=null?L.speakingMin+" min":"—",write:L.writingWords!=null?L.writingWords+" words":"—",grammar:L.ex&&L.ex.g?L.ex.g.s+"/"+L.ex.g.t+" on test":"—",tefreal:(function(){ var t=mockList().filter(function(x){ return x[1].source==="tef"; })[0]; if(!t) return "Not logged yet (TEF page, source: Real TEF)"; var n=t[1].n||{}; return "L "+(n.l==null?"—":n.l)+" · R "+(n.r==null?"—":n.r)+" · W "+(n.w==null?"—":n.w)+" · S "+(n.s==null?"—":n.s)+" ("+t[1].date+")"; })(),gate:(function(){ var g=tefGate(); if(!g.count) return "No full mocks logged on the TEF page yet"; return g.last.map(function(x){ var m=mockMin(x[1]); return "NCLC "+(m==null?"—":m); }).join(" · ")+(g.ok?" · ready to book":" · not yet"); })(),tefest:(function(){ var e=miniMockEstimate(d); return "L "+e.l+" · R "+e.r+" · W "+e.w+" · S "+e.s; })()};
     var keys=(d.checkpoint&&d.checkpoint.keys)||["hours","vocab","listen","read","speak","write","grammar"];
     keys.forEach(function(k,i){ var el=$("#kpi-"+i); if(el) el.textContent=vals[k]||"—"; }); }
   var te=$("#tefEst"); if(te){ var e=miniMockEstimate(d); te.innerHTML='Listening ≈ NCLC '+e.l+' · Reading ≈ NCLC '+e.r+' · Writing ≈ NCLC '+e.w+' · Speaking ≈ NCLC '+e.s; }
