@@ -1,25 +1,29 @@
-/* Cahier TEF — a French school notebook (cahier Seyès): ruled sheets, a red margin, ink-blue actions, teacher's-red corrections.
+/* Cahier TEF in the D.T.Igye style: quiet, clear and credible. White first, one accent (forest),
+   serif headlines (Lora) over sans text (Inter), hairlines instead of boxes and shadows, square corners.
    Desktop: course map · lesson · tools. Phone: one block at a time with a bottom tab bar. */
 @font-face{font-family:"Lora";src:url(../fonts/lora.woff) format("woff");font-weight:400 700;font-display:swap}
-@font-face{font-family:"Source Sans 3";src:url(../fonts/sourcesans3.woff) format("woff");font-weight:200 900;font-display:swap}
-@font-face{font-family:"Source Sans 3";src:url(../fonts/sourcesans3-italic.woff) format("woff");font-weight:200 900;font-style:italic;font-display:swap}
+@font-face{font-family:"Inter";src:url(../fonts/inter-regular.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter";src:url(../fonts/inter-medium.woff) format("woff");font-weight:500;font-display:swap}
+@font-face{font-family:"Inter";src:url(../fonts/inter-semibold.woff) format("woff");font-weight:600;font-display:swap}
+@font-face{font-family:"Inter";src:url(../fonts/inter-bold.woff) format("woff");font-weight:700 800;font-display:swap}
+@font-face{font-family:"Inter";src:url(../fonts/inter-italic.woff) format("woff");font-weight:400;font-style:italic;font-display:swap}
 :root{
-  --paper:#F4F5FB;--sheet:#FFFFFF;--sheet-2:#FAFAFE;--ink:#191C38;--ink-2:#454A70;--ink-3:#6D7298;
-  --rule:#E4E6F5;--rule-2:#CBCEEA;--accent:#2B37A8;--accent-2:#1F2A8C;--on-accent:#FFFFFF;--accent-soft:#E9EBFC;
-  --margin:#CF3F35;--margin-soft:#FCEBE9;--ok:#1B7346;--ok-soft:#E0F2E8;--warn:#8F5807;--warn-soft:#FAEED6;
-  --shadow:0 1px 2px rgba(25,28,56,.06),0 8px 24px rgba(25,28,56,.06);--shadow-lg:0 18px 48px rgba(25,28,56,.18);
-  --f-head:"Lora",Georgia,"Times New Roman",serif;--f-body:"Source Sans 3","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
-  --r:12px;--top:60px;--bottom:0px;color-scheme:light}
+  --paper:#FAF9F6;--sheet:#FFFFFF;--sheet-2:#F4F3EF;--ink:#1B1F24;--ink-2:#3E444B;--ink-3:#5F666D;
+  --rule:#DEDCD6;--rule-2:#C4C1B9;--accent:#1F5C4A;--accent-2:#174636;--on-accent:#FFFFFF;--accent-soft:#E4EEE9;
+  --margin:#A4532B;--margin-soft:#F8ECE5;--ok:#1F5C4A;--ok-soft:#E4EEE9;--warn:#8A5A0B;--warn-soft:#F6EEDC;
+  --shadow:none;--shadow-lg:0 12px 32px rgba(27,31,36,.14);
+  --f-head:"Lora",Georgia,"Times New Roman",serif;--f-body:"Inter","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
+  --r:0px;--r-s:2px;--r-b:6px;--top:60px;--bottom:0px;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --paper:#0D0F24;--sheet:#15183A;--sheet-2:#1A1E44;--ink:#E8EAFA;--ink-2:#B5B9DC;--ink-3:#8B90BA;
-  --rule:#252A52;--rule-2:#363C6E;--accent:#9DA6FF;--accent-2:#B8BEFF;--on-accent:#0D0F24;--accent-soft:#232857;
-  --margin:#FF7F73;--margin-soft:#3B1E2B;--ok:#62D69E;--ok-soft:#14342A;--warn:#F2B862;--warn-soft:#3A2B12;
-  --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.25);--shadow-lg:0 18px 48px rgba(0,0,0,.5);color-scheme:dark}}
+  --paper:#121513;--sheet:#191D1B;--sheet-2:#151917;--ink:#ECEAE4;--ink-2:#C9CCC7;--ink-3:#A6ADA9;
+  --rule:#2A302D;--rule-2:#3A423E;--accent:#8FC7B1;--accent-2:#A9D6C4;--on-accent:#121513;--accent-soft:#22362E;
+  --margin:#E39A72;--margin-soft:#3A271E;--ok:#8FC7B1;--ok-soft:#22362E;--warn:#E2B162;--warn-soft:#3A2F17;
+  --shadow:none;--shadow-lg:0 18px 48px rgba(0,0,0,.5);color-scheme:dark}}
 :root[data-theme=dark]{
-  --paper:#0D0F24;--sheet:#15183A;--sheet-2:#1A1E44;--ink:#E8EAFA;--ink-2:#B5B9DC;--ink-3:#8B90BA;
-  --rule:#252A52;--rule-2:#363C6E;--accent:#9DA6FF;--accent-2:#B8BEFF;--on-accent:#0D0F24;--accent-soft:#232857;
-  --margin:#FF7F73;--margin-soft:#3B1E2B;--ok:#62D69E;--ok-soft:#14342A;--warn:#F2B862;--warn-soft:#3A2B12;
-  --shadow:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.25);--shadow-lg:0 18px 48px rgba(0,0,0,.5);color-scheme:dark}
+  --paper:#121513;--sheet:#191D1B;--sheet-2:#151917;--ink:#ECEAE4;--ink-2:#C9CCC7;--ink-3:#A6ADA9;
+  --rule:#2A302D;--rule-2:#3A423E;--accent:#8FC7B1;--accent-2:#A9D6C4;--on-accent:#121513;--accent-soft:#22362E;
+  --margin:#E39A72;--margin-soft:#3A271E;--ok:#8FC7B1;--ok-soft:#22362E;--warn:#E2B162;--warn-soft:#3A2F17;
+  --shadow:none;--shadow-lg:0 18px 48px rgba(0,0,0,.5);color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:calc(var(--top) + 64px)}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--f-body);-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -293,3 +297,38 @@ hr.rule{border:0;border-top:1px solid var(--rule-2);margin:18px 0}
 .dlg h2{font-size:22px;margin-bottom:8px}.dlg p{color:var(--ink-2);margin:0 0 16px}
 @media (min-width:1280px){#railBtn,#toolsBtn{display:none}}
 @media (min-width:900px) and (max-width:1279px){#railBtn{display:none}}
+
+/* ---- D.T.Igye style layer ---- */
+body{font-size:16.5px;line-height:1.55}
+:focus-visible{border-radius:var(--r-s)}
+.brand img{border-radius:var(--r-s)}
+.nav button,.iconbtn,.btn,.pip,.dcell,.err,.prompt,.frame,.gloss,.notice,.opt,.minitimer,.minitimer button,.toast,.toast button,.dlg .box,.wkmap>button,.dayln,kbd{border-radius:var(--r-b)}
+input[type=text],input[type=number],input[type=date],input[type=password],input[type=search],select,textarea{border-radius:var(--r-s);background:var(--sheet)}
+.bt,.donebox{border-radius:var(--r-b)}
+.btn.primary{font-weight:600}
+.nav button[aria-current=page]{font-weight:600}
+/* Lines, not boxes: hairlines replace shadows; no coloured left-border cards */
+.sheet,.panel,.tile{box-shadow:none;border:1px solid var(--rule)}
+.sheet::before,.band::before{display:none}
+.sheet{padding:24px 28px 26px}
+.band{background:var(--paper);background-image:none;border-bottom:1px solid var(--rule);padding:28px 32px 20px}
+.band .when{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.band h1{font-weight:600;margin:8px 0 10px}
+.band .goal{color:var(--ink-3)}
+.rail,.tools{background:var(--paper)}
+.railstat,.tool,.report,.flash,.tefcard,.model,.player{border-radius:var(--r)}
+.player{background:var(--sheet-2);border:1px solid var(--rule)}
+.blocktabs{border-bottom:1px solid var(--rule)}
+.bt[aria-current=true]{box-shadow:none;border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.sh-head{padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.sh-head h2 small,.rail h2,.tool h2,.sub{font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.tool h2 .btn{letter-spacing:0;text-transform:none}
+.exr::before{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
+.vitem .fr,.issue .r,.err .r{font-weight:600}
+.meter,.meter i,.bars .track,.bars .track i{border-radius:0}
+.chip{border-radius:var(--r-s)}
+.issue .tag{border-radius:var(--r-s)}
+.dlg .box{border:1px solid var(--rule)}
+.scrim,.dlg{background:rgba(18,21,19,.4)}
+@media (max-width:899px){.band{padding:20px 18px 14px}.sheet{padding:18px 16px 20px}}
+@media (min-width:900px) and (max-width:1599px){.blocktabs{gap:4px;padding:10px 20px}.bt{gap:5px;padding:5px 9px 5px 6px;font-size:14px;min-height:36px}.bt .ring{width:16px;height:16px;font-size:10px}}

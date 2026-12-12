@@ -1,7 +1,7 @@
 /* Cahier TEF app: offline-first UI. State lives on the device (localStorage) and syncs to a private GitHub file when online. */
 (function(){
 "use strict";
-var VERSION = "2.0.0";
+var VERSION = "2.1.0";
 var Core = window.CahierCore, DAYS = window.CAHIER_DAYS, CHECK = window.makeChecker(DAYS);
 var BLOCKS = {
   lesson:[["vocab","Vocabulary","Vocabulaire",20],["grammar","Grammar","Grammaire",20],["listen","Listening","Compréhension orale",25],["read","Reading","Compréhension écrite",15],["speak","Speaking","Expression orale",20],["write","Writing","Expression écrite",15],["log","Review & log","Bilan",5]],
@@ -402,7 +402,7 @@ function runCheck(kind){
   var sum='<div class="sum"><span><b class="num">'+n.error+'</b>to fix</span><span><b class="num">'+n.check+'</b>to check</span><span><b class="num">'+n.accent+'</b>accents</span>'+
     (res.coverage.length?'<span><b class="num">'+covOk+'/'+res.coverage.length+'</b>task points</span>':'')+
     (res.length?'<span><b class="num">'+res.length.have+'</b>'+res.length.unit+' (target '+res.length.min+(res.length.max?'–'+res.length.max:'+')+')</span>':'<span><b class="num">'+res.stats.words+'</b>words</span>')+'</div>';
-  var iss=res.issues.length ? res.issues.map(function(i,k){ return '<div class="issue '+i.sev+'"><span class="tag">'+TAG[i.sev]+'</span><div><span class="w">'+esc(i.wrong)+'</span>'+(i.right?' → <span class="r">'+esc(i.right)+'</span>':'')+'</div>'+
+  var iss=res.issues.length ? res.issues.map(function(i,k){ return '<div class="issue '+i.sev+'"><span class="tag">'+TAG[i.sev]+'</span><div>'+(i.right?'<span class="w">'+esc(i.wrong)+'</span> → <span class="r">'+esc(i.right)+'</span>':'<span class="q">« '+esc(String(i.wrong).replace(/[.…]+$/,""))+' »</span>')+'</div>'+
       (i.right&&i.sev!=="style"?'<button class="btn ghost small" type="button" data-act="err-from-check" data-kind="'+kind+'" data-k="'+k+'">Add to error log</button>':'<span></span>')+'<div class="why">'+esc(i.why)+'</div></div>'; }).join("") : '<div class="issue style"><span class="tag" style="background:var(--ok-soft);color:var(--ok)">Clean</span><div>No common mistakes found.</div><span></span></div>';
   var cov=res.coverage.length?'<div class="cov">'+res.coverage.map(function(c){ return '<span class="'+(c.ok?'y':'n')+'">'+esc(c.label)+(c.need>1?' <span class="muted">('+c.have+')</span>':'')+'</span>'; }).join("")+'</div>':'';
   var foot='<div class="foot">'+(res.vocabUsed.length?'Course words you used ('+res.vocabUsed.length+'): '+esc(res.vocabUsed.slice(0,14).join(", "))+(res.vocabUsed.length>14?'…':'')+'. ':'')+'This checker finds common beginner mistakes offline. For a full correction, use Copy for Claude.</div>';
