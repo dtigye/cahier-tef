@@ -1,7 +1,7 @@
 /* Cahier TEF app: offline-first UI. State lives on the device (localStorage) and syncs to a private GitHub file when online. */
 (function(){
 "use strict";
-var VERSION = "2.2.4";
+var VERSION = "2.2.5";
 var Core = window.CahierCore, DAYS = window.CAHIER_INDEX, PHASES = window.CAHIER_PHASES, PACKS = window.CahierPacks, CHECK = window.makeChecker([]);
 var BLOCKS = {
   lesson:[["vocab","Vocabulary","Vocabulaire",20],["grammar","Grammar","Grammaire",20],["listen","Listening","Compréhension orale",25],["read","Reading","Compréhension écrite",15],["speak","Speaking","Expression orale",20],["write","Writing","Expression écrite",15],["log","Review & log","Bilan",5]],
@@ -361,7 +361,7 @@ function player(text, label, dialogue){
 }
 function listenUnit(L, group, test){
   return '<h3>'+esc(L.title)+'</h3>'+player(L.script,"Audio",/—/.test(L.script))+
-    '<p class="muted small">'+(test?"Test conditions: listen twice at normal speed, answer, then check.":"Listen twice without reading. Answer, then open the transcript and shadow it: tap a sentence to hear it.")+'</p>'+quiz(group,L.qs)+
+    '<p class="muted small">'+(test==="once"?"Exam conditions: play it once at normal speed, then answer.":test?"Test conditions: listen twice at normal speed, answer, then check.":"Listen twice without reading. Answer, then open the transcript and shadow it: tap a sentence to hear it.")+'</p>'+quiz(group,L.qs)+
     '<div class="row" style="margin-top:12px"><button class="btn" type="button" data-act="toggle" data-target="tr-'+group+'">Transcript</button><button class="btn" type="button" data-act="toggle" data-target="en-'+group+'">English</button></div><div id="tr-'+group+'" hidden>'+transcript(L.script)+'</div><div id="en-'+group+'" class="trans" hidden>'+esc(L.en)+'</div>';
 }
 function moreListening(w){
@@ -369,7 +369,7 @@ function moreListening(w){
   if(w>=3) links.push(["Easy French · Super Easy (YouTube)","https://www.youtube.com/results?search_query=Super+Easy+French","Street interviews with subtitles."]);
   return '<div class="sub">More listening when you\'re online</div><ul class="linklist">'+links.map(function(l){ return '<li><a href="'+l[1]+'" target="_blank" rel="noopener">'+esc(l[0])+'</a><span class="ld">'+esc(l[2])+'</span></li>'; }).join("")+'</ul>';
 }
-function listenBlock(d){ var intro=d.listenIntro?'<p class="prose small">'+esc(d.listenIntro)+'</p>':''; if(d.listening) return intro+d.listening.map(function(L,i){ return listenUnit(L,"listen"+i,d.kind!=="review"); }).join('<hr class="rule">'); return intro+listenUnit(d.listen,"listen0",d.kind==="production")+(d.kind==="lesson"?moreListening(d.week):""); }
+function listenBlock(d){ var intro=d.listenIntro?'<p class="prose small">'+esc(d.listenIntro)+'</p>':''; if(d.listening) return intro+d.listening.map(function(L,i){ return listenUnit(L,"listen"+i,d.kind==="tefprep"?"once":d.kind!=="review"); }).join('<hr class="rule">'); return intro+listenUnit(d.listen,"listen0",d.kind==="production")+(d.kind==="lesson"?moreListening(d.week):""); }
 function readUnit(R, group){
   SCRIPTS.push({text:R.text}); var n=SCRIPTS.length-1;
   return '<h3>'+esc(R.title)+'</h3><div class="row"><button class="btn small" type="button" data-act="say-text" data-n="'+n+'">'+ICON.play+'<span>Read it to me</span></button><button class="btn small" type="button" data-act="stop">'+ICON.stop+'<span>Stop</span></button></div><div class="text-fr">'+esc(R.text)+'</div>'+
