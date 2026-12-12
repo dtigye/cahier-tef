@@ -1,7 +1,7 @@
 /* Cahier TEF app: offline-first UI. State lives on the device (localStorage) and syncs to a private GitHub file when online. */
 (function(){
 "use strict";
-var VERSION = "2.1.0";
+var VERSION = "2.1.1";
 var Core = window.CahierCore, DAYS = window.CAHIER_DAYS, CHECK = window.makeChecker(DAYS);
 var BLOCKS = {
   lesson:[["vocab","Vocabulary","Vocabulaire",20],["grammar","Grammar","Grammaire",20],["listen","Listening","Compréhension orale",25],["read","Reading","Compréhension écrite",15],["speak","Speaking","Expression orale",20],["write","Writing","Expression écrite",15],["log","Review & log","Bilan",5]],
@@ -528,7 +528,7 @@ function refreshDayStatus(){
 /* ---------------- Plan ---------------- */
 function renderPlan(){
   var t=todayIndex(), st=startDate(), coreEnd=Core.addDays(st,167);
-  var h='<div class="page"><div class="pagehead"><h1>Plan</h1><p>Phase 1, weeks 1–4: '+esc(enDate(st))+' to '+esc(enDate(Core.addDays(st,27)))+'. Two hours a day, 9–11 pm. Weekdays are lessons, Saturday is production day, Sunday is assessment. The 24-week core ends '+esc(longDate(coreEnd))+'.</p></div><div class="weekgrid">';
+  var h='<div class="page"><div class="pagehead"><h1>Plan</h1><p>Phase 1, weeks 1–4: '+esc(enDate(st))+' to '+esc(enDate(Core.addDays(st,27)))+'. Three hours a day, 9 pm to midnight: two hours of lessons here, then Anki, Duolingo and listening. Weekdays are lessons, Saturday is production day, Sunday is assessment. The 24-week core ends '+esc(longDate(coreEnd))+'.</p></div><div class="weekgrid">';
   [1,2,3,4].forEach(function(w){
     var s=weekStats(w);
     h+='<div class="panel"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Week '+w+(w===4?' · A1 checkpoint':'')+'</h2><span class="small">'+(s.mins/60).toFixed(1)+' / 14 h · '+lightHtml(s)+'</span></div><div class="days7">';
