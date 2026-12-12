@@ -83,6 +83,7 @@ var DETECT = {
   nat: [/(canadien|nigérian|français|anglais|ghanéen|américain|camerounais|sénégalais|ivoirien|marocain|belge|suisse)/iu, "A nationality"],
   hair: [/cheveux|yeux/iu, "Appearance (les cheveux, les yeux)"],
   week: [/week-end|samedi|dimanche/iu, "The weekend"],
+  days: [/(?<![\p{L}])(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)(?![\p{L}])/iu, "Days of the week"],
   weather: [/il fait|il pleut|il neige|degrés/iu, "Weather (il fait …)"],
   partitive: [/(?<![\p{L}])(du|de la|de l')\s/iu, "du / de la / de l'"],
   transport: [/en (bus|voiture|train|avion|métro|taxi)|à (pied|vélo)|prends le/iu, "Transport (en bus, à pied …)"],
@@ -112,12 +113,12 @@ var DETECT = {
   futs: [/(?<![\p{L}])\p{L}+(rai|ras|ra|rons|rez|ront)(?![\p{L}])/iu, "Futur simple (je travaillerai)"],
   cond: [/(?<![\p{L}])\p{L}+(rais|rait|rions|riez|raient)(?![\p{L}])/iu, "Conditionnel (je voudrais, ce serait)"],
   si_hyp: [/(?<![\p{L}])(?:si\s+|s')[^.!?;\n]{0,40}?(?<![\p{L}])\p{L}+(ais|ait|ions|iez|aient)(?![\p{L}])/iu, "Si + imparfait → conditionnel"],
-  subj: [/(il faut|il faudrait|en sorte|je regrette|regrette|regrettons|voudrait|voudraient|aimerait|aimerions|il vaut mieux|il est temps|je veux|veut|voulons|voulez|veulent|je voudrais|j'aimerais|je souhaite|souhaite|souhaitons|je préfère|préfère|j'exige|exige|je demande|bien|pour|afin|avant|sans|à moins|jusqu'à ce|à condition|il est (?:important|essentiel|nécessaire|indispensable|possible|impossible|dommage|normal|urgent|préférable|rare)|il se peut|je ne pense pas|je ne crois pas|ne pense pas|ne crois pas|je doute|doute|j'ai peur|a peur|je suis (?:content|contente|heureux|heureuse|triste|surpris|surprise|désolé|désolée|ravi|ravie)|c'est dommage)\s+(?:(?:aussi|vraiment|absolument|surtout|donc|même|bien|tellement|très)\s+)?qu/iu, "A subjunctive trigger (il faut que, bien que, je veux que …)"],
+  subj: [/(il serait (?:plus )?(?:souhaitable|préférable|important|essentiel|nécessaire|utile|bon|juste|raisonnable|temps)|je propose|propose|proposons|il faut|il faudrait|en sorte|je regrette|regrette|regrettons|voudrait|voudraient|aimerait|aimerions|il vaut mieux|il est temps|je veux|veut|voulons|voulez|veulent|je voudrais|j'aimerais|je souhaite|souhaite|souhaitons|je préfère|préfère|j'exige|exige|je demande|bien|pour|afin|avant|sans|à moins|jusqu'à ce|à condition|il est (?:important|essentiel|nécessaire|indispensable|possible|impossible|dommage|normal|urgent|préférable|rare)|il se peut|je ne pense pas|je ne crois pas|ne pense pas|ne crois pas|je doute|doute|j'ai peur|a peur|je suis (?:content|contente|heureux|heureuse|triste|surpris|surprise|désolé|désolée|ravi|ravie)|c'est dommage)\s+(?:(?:aussi|vraiment|absolument|surtout|donc|même|bien|tellement|très)\s+)?qu/iu, "A subjunctive trigger (il faut que, bien que, je veux que …)"],
   rel: [/(?<![\p{L}])(qui|que|qu'|dont|où)(?![\p{L}])/iu, "Relative pronouns (qui, que, dont, où)"],
   dontou: [/(?<![\p{L}])(dont|où)(?![\p{L}])/iu, "dont / où"],
-  conn: [/(premièrement|deuxièmement|troisièmement|en définitive|non seulement|d'abord|ensuite|puis|de plus|en effet|par contre|certes|d'une part|d'autre part|en somme|toutefois|par conséquent|en outre|par ailleurs|cependant|pourtant|néanmoins|en revanche|donc|alors|c'est pourquoi|ainsi|enfin|finalement|soudain|tout à coup|à ce moment-là|heureusement|malheureusement|en conclusion|pour conclure)/iu, "Linking words (d'abord, cependant, donc …)"],
+  conn: [/(par exemple|premièrement|deuxièmement|troisièmement|en définitive|non seulement|d'abord|ensuite|puis|de plus|en effet|par contre|certes|d'une part|d'autre part|en somme|toutefois|par conséquent|en outre|par ailleurs|cependant|pourtant|néanmoins|en revanche|donc|alors|c'est pourquoi|ainsi|enfin|finalement|soudain|tout à coup|à ce moment-là|heureusement|malheureusement|en conclusion|pour conclure)/iu, "Linking words (d'abord, cependant, donc …)"],
   cause: [/(parce que|car|puisque|grâce à|grâce au|grâce aux|à cause de|à cause du|à cause des|étant donné|en raison de|donc|c'est pourquoi|si bien que|par conséquent)/iu, "Cause and consequence (car, donc, grâce à …)"],
-  concess: [/(certes|par contre|il est vrai que|toutefois|bien que|quoique|même si|malgré|pourtant|cependant|alors que|tandis que|en revanche|néanmoins|avoir beau)/iu, "Concession or contrast (bien que, même si, malgré …)"],
+  concess: [/(je vous l'accorde|je te l'accorde|contrairement à|certes|par contre|il est vrai que|toutefois|bien que|quoique|même si|malgré|pourtant|cependant|alors que|tandis que|en revanche|néanmoins|avoir beau)/iu, "Concession or contrast (bien que, même si, malgré …)"],
   opin: [/(je pense qu|je crois qu|je trouve qu|à mon avis|selon moi|d'après moi|il me semble qu|je suis convaincue? qu|pour ma part|je partage|je ne partage pas|à mes yeux|personnellement|je suis (?:tout à fait |entièrement )?(?:d'accord|contre|pour))/iu, "Your opinion (à mon avis, je pense que …)"],
   agree: [/(d'accord|je partage|je ne partage pas|vous avez raison|tu as raison|au contraire|certes)/iu, "Agree or disagree (je suis d'accord, certes …)"],
   compar: [/(plus|moins|aussi)\s+[\p{L}' -]{2,30}\s+que|meilleure?s?|mieux/iu, "A comparison (plus … que, meilleur)"],
@@ -126,9 +127,15 @@ var DETECT = {
   fraction: [/(la moitié|un tiers|deux tiers|un quart|trois quarts|un cinquième|un dixième)/iu, "A fraction (la moitié, un tiers …)"],
   wc80: [/(?:\S+\s+){79}\S+/u, "At least 80 words (TEF writing A)"],
   wc200: [/(?:\S+\s+){199}\S+/u, "At least 200 words (TEF writing B)"],
+  ppagree: [/(?<![\p{L}])(?:que |qu'|les |l'|la )[^.!?;]{0,25}?(?<![\p{L}])(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|aura|aurons|auront)\s+(?:déjà\s+|bien\s+|tous\s+|toutes\s+|toujours\s+)?\p{L}+(?:ée|ées|és|ise|ises|ite|ites|erte|ertes|ues|ue|ies|ie|aite|aites|inte|intes|its|is)(?![\p{L}])/iu, "Participle agreement after que / les / l' (les lettres que j'ai reçues)"],
+  persuade: [/(tu m'as dit qu|vous m'avez dit qu|imagine qu|imaginez qu|qu'est-ce que tu risques|qu'est-ce que vous risquez|tu ne le regretteras pas|vous ne le regretterez pas|ça vaut le coup|ne t'inquiète pas|ne vous inquiétez pas|si tu n'aimes pas|si vous n'aimez pas|c'est grâce à|moi, quand|moi, c'est)/iu, "Persuasion (tu m'as dit que, imagine que, qu'est-ce que tu risques ?)"],
+  passive_any: [/(?<![\p{L}])(est|sont|a été|ont été|avait été|avaient été|sera|seront|serait|seraient|était|étaient)\s+(?:\p{L}+ment\s+)?\p{L}+(?:é|ée|és|ées|is|ise|ises|it|ite|its|ites|u|ue|us|ues|ert|erte|erts|ertes)(?![\p{L}])/iu, "Passive voice (est construit, a été évacué)"],
+  lequel: [/(?<![\p{L}])(lequel|laquelle|lesquels|lesquelles|auquel|auxquels|auxquelles|duquel|desquels|desquelles)(?![\p{L}])/iu, "lequel, auquel, duquel …"],
+  nominal: [/(?<![\p{L}])(construction|fermeture|ouverture|hausse|baisse|développement|arrivée|départ|attente|réparation|prolongement|mise en place|augmentation|diminution|création|suppression|installation|amélioration|réduction|interdiction|gestion|annonce|achat|vente|retard|maintien)(?![\p{L}])/iu, "Nominalisation (la construction, la hausse …)"],
+  cause2: [/(étant donné qu|vu qu|du fait qu|du fait de|du fait d'|en raison d|faute d|sous prétexte qu|d'autant plus qu|non qu)/iu, "Advanced cause (étant donné que, faute de …)"],
   quote: [/«[^»]{3,}»/u, "A quotation (« … », a déclaré …)"],
   source: [/(?<![\p{L}])(selon|d'après)\s+\p{L}/iu, "A source (selon …, d'après …)"],
-  timemark: [/(la veille|le lendemain|ce jour-là|à ce moment-là|plus tard|au bout d|dès que|dès qu'|auparavant|la semaine suivante|le mois suivant|l'année suivante)/iu, "Past time markers (la veille, le lendemain …)"],
+  timemark: [/(depuis ce jour|jours avant|jours plus tôt|semaines plus tôt|la veille|le lendemain|ce jour-là|à ce moment-là|plus tard|au bout d|dès que|dès qu'|auparavant|la semaine suivante|le mois suivant|l'année suivante)/iu, "Past time markers (la veille, le lendemain …)"],
   demopron: [/(?<![\p{L}])(celui|celle|ceux|celles)(?![\p{L}])/iu, "celui, celle, ceux, celles"],
   adverb: [/(?<![\p{L}])(?!(?:apparte|parle|charge|héberge|testa|ci|rende|verse|prélève|finance|classe|déplace|loge|mo|paie|gouverne|com|docu|départe|traite|enseigne|événe|évène|bâti|médica|senti|développe|change|environne|établisse|investisse|rembourse|recrute|déménage|élé|argu|instru|monu|seg|supplé|ali|engage|fonctionne|aménage|abonne|comporte|place|règle|lance|mouve|juge|stationne|commence|renseigne|li|ver|cle|ce|se|ju|équipe|ense|paye|rapproche|arrondisse|accompagne|tempéra|vête|logi|réchauffe|licencie|recense|fréquente|rassemble|regroupe|traite|bouleverse|encourage|avance|éloigne|clavarde)ment(?![\p{L}]))\p{L}{3,}ment(?![\p{L}])/iu, "Adverbs in -ment (rapidement, couramment)"],
   pj: [/(ci-joint|pièces? jointes?|vous trouverez ci|veuillez trouver)/iu, "Mention the attachment (Vous trouverez ci-joint …)"],
@@ -140,7 +147,7 @@ var DETECT = {
   gerund: [/(?<![\p{L}])en\s+\p{L}+ant(?![\p{L}])/iu, "A gerund (en travaillant)"],
   formal: [/(madame|monsieur|je vous prie|veuillez|je me permets|dans l'attente|cordialement|salutations)/iu, "Formal letter formulas (Madame, Monsieur … Veuillez agréer …)"],
   advice: [/(tu devrais|vous devriez|il faudrait|à ta place|à votre place|je te conseille|je vous conseille|il vaut mieux)/iu, "Advice (tu devrais, à ta place …)"],
-  goalpour: [/(pour que|afin que|afin de|dans le but de)/iu, "Purpose (pour que, afin de)"],
+  goalpour: [/(pour que|afin que|afin de|afin d'|dans le but de|pour (?:ne pas )?\p{L}+(?:er|ir|re|oir)(?![\p{L}]))/iu, "Purpose (pour que, afin de)"],
   numbers: [/\d|pour cent|%|million|milliard|moitié|tiers|quart/iu, "Figures or proportions"],
   question10: [/\?/u, "Questions (?)"],
   reported: [/(?<![\p{L}])(dit|disent|a dit|ont dit|demande|demandent|a demandé|ont demandé|explique|expliquent|a expliqué|répond|répondent|a répondu|veut savoir|veulent savoir|voudrait savoir|précise|annonce|affirme|raconte)\s+(?:(?:me|te|lui|nous|vous|leur)\s+)?(que|qu'|si|s'|de|d'|ce que|ce qu'|ce qui|où|quand|comment|pourquoi|qui|combien)/iu, "Reported speech (il dit que, elle demande si)"],
@@ -212,7 +219,7 @@ function makeChecker(DAYS){
       if(text.charAt(m.index-1)==="-") return;
       if(/^[A-Z]{1,5}\d*$/.test(m[2])) return;
       if(/^y/.test(w) && w!=="y") return;
-      if(["oui","onze","un","une","ouate","huit"].indexOf(w)>=0 && /^(le|la|de)$/i.test(a)) return;
+      if(["oui","onze","un","une","ouate","huit"].indexOf(w)>=0 && /^(le|la|de|que)$/i.test(a)) return;
       if(a.toLowerCase()==="la" && w==="une") return;
       var el = a.toLowerCase()==="que" ? "qu'" : a.charAt(0).toLowerCase()+"'";
       add("error","elision", m[0], keepCase(a, el)+m[2], "Before a vowel, "+a.toLowerCase()+" becomes "+el+" : j'aime, l'ami, d'Abuja, qu'il.", m.index); });
@@ -253,8 +260,7 @@ function makeChecker(DAYS){
       var pre = m[2]||"", v = m[3], ne = (!pre && VOW.indexOf(v.charAt(0))>=0) || /^[mtsl]'/i.test(pre) ? "n'" : "ne ";
       add("error","missing-ne", m[0], m[1]+" "+(pre ? (ne==="n'" && pre.length<3 ? "ne "+pre : ne+pre.trim()+" ") : ne)+v+" "+m[4], "Written French needs both parts: ne … pas.", m.index); });
     each(rx(B+"il y a\\s+(pas|jamais|rien)"+E), function(m){ add("error","missing-ne", m[0], "il n'y a "+m[1], "il n'y a pas (de) …", m.index); });
-    each(rx(B+"j'(\\p{L}+)\\s+(pas|jamais|plus|rien)"+E), function(m){
-      if(m[1].toLowerCase()==="ai" && m[2]==="plus") return;
+    each(rx(B+"j'(\\p{L}+)\\s+(pas|jamais|rien)"+E), function(m){
       add("error","missing-ne", m[0], "je n'"+m[1]+" "+m[2], "je + ne → je n'aime pas.", m.index); });
 
     // 6. à/de + article, countries, cities
@@ -365,7 +371,7 @@ function makeChecker(DAYS){
     var used = Object.keys(VOCAB_CORE).filter(function(k){ return k.indexOf(" ")>0 ? low.indexOf(k)>=0 : new RegExp(B+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+E,"iu").test(low); });
     return { issues: issues, coverage: coverage, stats: { words: wc, sentences: sc, questions: qc }, length: lengthOk, vocabUsed: used };
   }
-  return { check: check, tasks: TASKS };
+  return { check: check, tasks: TASKS, detect: DETECT };
 }
 function parseTarget(s){
   var m = String(s||"").match(/(\d+)(?:\s*[–-]\s*(\d+))?\s*(words|sentences|questions|items)/);
