@@ -13,7 +13,7 @@ var keepCase = function(orig, rep){ return /^[A-ZÀ-Ý]/.test(orig) ? cap(rep) :
 
 var AVOIR = { "je": "j'ai", "tu": "tu as", "il": "il a", "elle": "elle a", "on": "on a", "nous": "nous avons", "vous": "vous avez", "ils": "ils ont", "elles": "elles ont" };
 var SUBJ_BE = "(je suis|tu es|il est|elle est|on est|nous sommes|vous êtes|ils sont|elles sont)";
-var BE_FORMS = ["suis","es","est","sommes","êtes","sont"];
+var BE_FORMS = ["suis","es","est","sommes","êtes","sont","devient","deviennent","devienne","deviennes","devenu","devenue","devenir","devenait","deviendra","deviendrait","reste","restent","semble","semblent","paraît"];
 var LANGS = "français|anglais|espagnol|allemand|chinois|portugais|arabe|italien|igbo|yoruba|haoussa|hausa|tiv";
 var NAT_CAP = ["Français","Française","Anglais","Anglaise","Canadien","Canadienne","Nigérian","Nigériane","Nigerian","Nigeriane","Ghanéen","Ghanéenne","Américain","Américaine","Espagnol","Espagnole","Allemand","Allemande","Igbo","Yoruba","Haoussa","Hausa","Tiv","Arabe","Chinois","Chinoise","Italien","Italienne","Portugais","Portugaise","Belge","Suisse","Camerounais","Camerounaise","Sénégalais","Sénégalaise","Ivoirien","Ivoirienne","Marocain","Marocaine"];
 var MASC_PLACES = "Canada|Nigeria|Nigéria|Ghana|Sénégal|Cameroun|Manitoba|Nouveau-Brunswick|Japon|Maroc|Mexique|Brésil|Togo|Bénin|Niger|Mali|Kenya|Royaume-Uni|Québec";
@@ -30,7 +30,7 @@ var ACCENTS = {
   reunion:"réunion", interessant:"intéressant", interessante:"intéressante", numero:"numéro", enchante:"enchanté", enchantee:"enchantée",
   ecouter:"écouter", ecoute:"écoute", ecoutes:"écoutes", ecrire:"écrire", ecris:"écris", tele:"télé", eleve:"élève", americain:"américain", americaine:"américaine",
   ghaneen:"ghanéen", senegalais:"sénégalais", voila:"voilà", hopital:"hôpital", theatre:"théâtre", pret:"prêt", prete:"prête", fete:"fête", bientot:"bientôt",
-  cote:"côté", cinema:"cinéma", deuxieme:"deuxième", troisieme:"troisième", premiere:"première", prefere:"préfère", preferer:"préférer", reveille:"réveille",
+  cinema:"cinéma", deuxieme:"deuxième", troisieme:"troisième", premiere:"première", prefere:"préfère", preferer:"préférer", reveille:"réveille",
   decembre:"décembre", fevrier:"février", aout:"août", metro:"métro", eglise:"église", universite:"université", reponse:"réponse", probleme:"problème",
   ete:"été", fenetre:"fenêtre", celibataire:"célibataire", marie:null, televison:"télévision", television:"télévision", etats:"États", etranger:"étranger",
   diner:"dîner", dejeuner:"déjeuner", petit_dejeuner:"petit-déjeuner", tot:"tôt", meme:"même", leve:"lève", lever:"lever", deux:"deux"
@@ -112,16 +112,20 @@ var DETECT = {
   futs: [/(?<![\p{L}])\p{L}+(rai|ras|ra|rons|rez|ront)(?![\p{L}])/iu, "Futur simple (je travaillerai)"],
   cond: [/(?<![\p{L}])\p{L}+(rais|rait|rions|riez|raient)(?![\p{L}])/iu, "Conditionnel (je voudrais, ce serait)"],
   si_hyp: [/(?<![\p{L}])(?:si\s+|s')[^.!?;\n]{0,40}?(?<![\p{L}])\p{L}+(ais|ait|ions|iez|aient)(?![\p{L}])/iu, "Si + imparfait → conditionnel"],
-  subj: [/(il faut|je veux|je voudrais|bien|pour|avant|à condition|il est (?:important|essentiel|nécessaire)|je ne pense pas|je doute|je suis (?:content|contente|heureux|heureuse|triste))\s+qu/iu, "A subjunctive trigger (il faut que, bien que …)"],
+  subj: [/(il faut|il faudrait|en sorte|je regrette|regrette|regrettons|voudrait|voudraient|aimerait|aimerions|il vaut mieux|il est temps|je veux|veut|voulons|voulez|veulent|je voudrais|j'aimerais|je souhaite|souhaite|souhaitons|je préfère|préfère|j'exige|exige|je demande|bien|pour|afin|avant|sans|à moins|jusqu'à ce|à condition|il est (?:important|essentiel|nécessaire|indispensable|possible|impossible|dommage|normal|urgent|préférable|rare)|il se peut|je ne pense pas|je ne crois pas|ne pense pas|ne crois pas|je doute|doute|j'ai peur|a peur|je suis (?:content|contente|heureux|heureuse|triste|surpris|surprise|désolé|désolée|ravi|ravie)|c'est dommage)\s+(?:(?:aussi|vraiment|absolument|surtout|donc|même|bien|tellement|très)\s+)?qu/iu, "A subjunctive trigger (il faut que, bien que, je veux que …)"],
   rel: [/(?<![\p{L}])(qui|que|qu'|dont|où)(?![\p{L}])/iu, "Relative pronouns (qui, que, dont, où)"],
   dontou: [/(?<![\p{L}])(dont|où)(?![\p{L}])/iu, "dont / où"],
-  conn: [/(d'abord|ensuite|puis|de plus|en effet|par contre|certes|d'une part|d'autre part|en somme|toutefois|par conséquent|en outre|par ailleurs|cependant|pourtant|néanmoins|en revanche|donc|alors|c'est pourquoi|ainsi|enfin|finalement|soudain|tout à coup|à ce moment-là|heureusement|malheureusement|en conclusion|pour conclure)/iu, "Linking words (d'abord, cependant, donc …)"],
-  cause: [/(parce que|car|puisque|grâce à|à cause de|étant donné|en raison de|donc|c'est pourquoi|si bien que|par conséquent)/iu, "Cause and consequence (car, donc, grâce à …)"],
+  conn: [/(premièrement|deuxièmement|troisièmement|en définitive|non seulement|d'abord|ensuite|puis|de plus|en effet|par contre|certes|d'une part|d'autre part|en somme|toutefois|par conséquent|en outre|par ailleurs|cependant|pourtant|néanmoins|en revanche|donc|alors|c'est pourquoi|ainsi|enfin|finalement|soudain|tout à coup|à ce moment-là|heureusement|malheureusement|en conclusion|pour conclure)/iu, "Linking words (d'abord, cependant, donc …)"],
+  cause: [/(parce que|car|puisque|grâce à|grâce au|grâce aux|à cause de|à cause du|à cause des|étant donné|en raison de|donc|c'est pourquoi|si bien que|par conséquent)/iu, "Cause and consequence (car, donc, grâce à …)"],
   concess: [/(certes|par contre|il est vrai que|toutefois|bien que|quoique|même si|malgré|pourtant|cependant|alors que|tandis que|en revanche|néanmoins|avoir beau)/iu, "Concession or contrast (bien que, même si, malgré …)"],
-  opin: [/(je pense que|je crois que|je trouve que|à mon avis|selon moi|d'après moi|il me semble que|je suis convaincue? que|pour ma part)/iu, "Your opinion (à mon avis, je pense que …)"],
+  opin: [/(je pense qu|je crois qu|je trouve qu|à mon avis|selon moi|d'après moi|il me semble qu|je suis convaincue? qu|pour ma part|je partage|je ne partage pas|à mes yeux|personnellement|je suis (?:tout à fait |entièrement )?(?:d'accord|contre|pour))/iu, "Your opinion (à mon avis, je pense que …)"],
   agree: [/(d'accord|je partage|je ne partage pas|vous avez raison|tu as raison|au contraire|certes)/iu, "Agree or disagree (je suis d'accord, certes …)"],
   compar: [/(plus|moins|aussi)\s+[\p{L}' -]{2,30}\s+que|meilleure?s?|mieux/iu, "A comparison (plus … que, meilleur)"],
   objpron: [/(?<![\p{L}])(je|tu|il|elle|on|nous|vous|ils|elles|ne|n')\s+(le|la|les|l'|lui|leur|y|en)\s*\p{L}/iu, "An object pronoun (je le vois, je lui parle, j'y vais)"],
+  consequence: [/(?<![\p{L}])(donc|alors|c'est pourquoi|c'est pour ça qu|par conséquent|si bien qu|tellement|de sorte qu|ainsi|en conséquence)/iu, "Consequence (donc, c'est pourquoi, par conséquent …)"],
+  fraction: [/(la moitié|un tiers|deux tiers|un quart|trois quarts|un cinquième|un dixième)/iu, "A fraction (la moitié, un tiers …)"],
+  wc80: [/(?:\S+\s+){79}\S+/u, "At least 80 words (TEF writing A)"],
+  wc200: [/(?:\S+\s+){199}\S+/u, "At least 200 words (TEF writing B)"],
   quote: [/«[^»]{3,}»/u, "A quotation (« … », a déclaré …)"],
   source: [/(?<![\p{L}])(selon|d'après)\s+\p{L}/iu, "A source (selon …, d'après …)"],
   timemark: [/(la veille|le lendemain|ce jour-là|à ce moment-là|plus tard|au bout d|dès que|dès qu'|auparavant|la semaine suivante|le mois suivant|l'année suivante)/iu, "Past time markers (la veille, le lendemain …)"],
@@ -139,7 +143,7 @@ var DETECT = {
   goalpour: [/(pour que|afin que|afin de|dans le but de)/iu, "Purpose (pour que, afin de)"],
   numbers: [/\d|pour cent|%|million|milliard|moitié|tiers|quart/iu, "Figures or proportions"],
   question10: [/\?/u, "Questions (?)"],
-  reported: [/(il|elle|ils|elles|on)\s+(dit|a dit|demande|a demandé|explique|a expliqué|répond|a répondu)\s+(que|qu'|si|s'|de)/iu, "Reported speech (il dit que, elle demande si)"],
+  reported: [/(?<![\p{L}])(dit|disent|a dit|ont dit|demande|demandent|a demandé|ont demandé|explique|expliquent|a expliqué|répond|répondent|a répondu|veut savoir|veulent savoir|voudrait savoir|précise|annonce|affirme|raconte)\s+(?:(?:me|te|lui|nous|vous|leur)\s+)?(que|qu'|si|s'|de|d'|ce que|ce qu'|ce qui|où|quand|comment|pourquoi|qui|combien)/iu, "Reported speech (il dit que, elle demande si)"],
   reflpc: [/(?<![\p{L}])(me|te|se|nous|vous)\s+(suis|es|est|sommes|êtes|sont)\s+\p{L}+|(?<![\p{L}])(m'|t'|s')(es|est|étais|était)\s+\p{L}+/iu, "Reflexive verbs in the past (je me suis levé)"],
   year: [/(?<![\d])(19|20)\d{2}(?![\d])/u, "A year (en 1990)"],
   miseenrelief: [/c'est\s+[\p{L}' -]{1,40}\s+(qui|que)|ce qui|ce que|ce dont/iu, "Emphasis (c'est … qui / ce qui …)"]
@@ -163,12 +167,13 @@ function makeChecker(DAYS){
   var VOCAB_CORE = {};
   (DAYS||[]).forEach(function(d){ (d.vocab||[]).forEach(function(v){
     var fr = v[0], parts = fr.split(" / ");
-    var lela = fr.match(/^(?:le|la|l')\s*\/\s*(?:le|la)\s+([\p{L}-]+)$/u);
+    var lela = fr.match(/^(?:le|la|l')\s*\/\s*(?:le|la|l')\s*([\p{L}-]+)(?:\(e\)|\(ne\))?$/u);
     if(lela){ GENDER[lela[1].toLowerCase()] = "x"; return; }
     var both = parts.length===2 && parts.map(function(x){ var q = x.trim().match(/^(?:le|la)\s+([\p{L}-]+)$/u); return q ? q[1].toLowerCase() : null; });
     if(both && both[0] && both[0]===both[1]){ GENDER[both[0]] = "x"; return; }
     parts.forEach(function(part, i){
       part = part.trim(); var m;
+      if(/\((?:e|ne)\)/.test(part)) return;
       if((m = part.match(/^(le|la)\s+([\p{L}-]+)/u))){ if(!(m[2] in GENDER) || GENDER[m[2]]!=="x") GENDER[m[2].toLowerCase()] = m[1]==="le" ? "m" : "f"; }
       else if((m = part.match(/^l'([\p{L}-]+)\s*\((m|f)\.\)/u))){ GENDER[m[1].toLowerCase()] = m[2]; }
       else if((m = part.match(/^l'([\p{L}-]+)$/u)) && parts.length===2){ GENDER[m[1].toLowerCase()] = i===0 ? "m" : "f"; }
@@ -205,6 +210,7 @@ function makeChecker(DAYS){
     each(rx(B+"(je|me|te|se|le|la|ne|de|que)\\s+(["+VOW+"][\\p{L}-]*)"), function(m){
       var w = m[2].toLowerCase(), a = m[1];
       if(text.charAt(m.index-1)==="-") return;
+      if(/^[A-Z]{1,5}\d*$/.test(m[2])) return;
       if(/^y/.test(w) && w!=="y") return;
       if(["oui","onze","un","une","ouate","huit"].indexOf(w)>=0 && /^(le|la|de)$/i.test(a)) return;
       if(a.toLowerCase()==="la" && w==="une") return;
@@ -252,7 +258,7 @@ function makeChecker(DAYS){
       add("error","missing-ne", m[0], "je n'"+m[1]+" "+m[2], "je + ne → je n'aime pas.", m.index); });
 
     // 6. à/de + article, countries, cities
-    [["à le","au"],["à les","aux"]].forEach(function(p){ each(rx(B+p[0]+E), function(m){ add("error","contraction", m[0], p[1], p[0]+" always becomes "+p[1]+".", m.index); }); });
+    [["à le","au"],["à les","aux"]].forEach(function(p){ each(rx(B+p[0]+E), function(m){ if(/^\s+(?:\p{L}+(?:er|ir|re|oir)|faire|dire|voir)(?![\p{L}])/iu.test(text.slice(m.index+m[0].length))) return; add("error","contraction", m[0], p[1], p[0]+" always becomes "+p[1]+".", m.index); }); });
     [["de le","du"],["de les","des"]].forEach(function(p){ each(rx(B+p[0]+E), function(m){ if(/^\s+(?:\p{L}+(?:er|ir|re|oir)|faire|dire|voir)(?![\p{L}])/iu.test(text.slice(m.index+m[0].length))) return; add("check","contraction", m[0], p[1], p[0]+" usually becomes "+p[1]+" (except before an infinitive: de le faire).", m.index); }); });
     each(rx(B+"(en|à)\\s+("+MASC_PLACES+")"+E, "gu"), function(m){
       if(m[1]==="à" && m[2]==="Québec") return;
