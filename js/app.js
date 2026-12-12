@@ -1,7 +1,7 @@
 /* Cahier TEF app: offline-first UI. State lives on the device (localStorage) and syncs to a private GitHub file when online. */
 (function(){
 "use strict";
-var VERSION = "2.2.5";
+var VERSION = "2.2.6";
 var Core = window.CahierCore, DAYS = window.CAHIER_INDEX, PHASES = window.CAHIER_PHASES, PACKS = window.CahierPacks, CHECK = window.makeChecker([]);
 var BLOCKS = {
   lesson:[["vocab","Vocabulary","Vocabulaire",20],["grammar","Grammar","Grammaire",20],["listen","Listening","Compréhension orale",25],["read","Reading","Compréhension écrite",15],["speak","Speaking","Expression orale",20],["write","Writing","Expression écrite",15],["log","Review & log","Bilan",5]],
@@ -543,7 +543,7 @@ function refreshDayStatus(){
     var tot=rd.reduce(function(s,x){ return s+minutesOf(x); },0), vocabDone=rd.filter(isDone).reduce(function(s,x){ return s+(x.nv||(x.vocab||[]).length); },0);
     var ls=pr.map(function(x){ return pct(x,"listen"); }).filter(function(x){ return x!=null; }), rs=pr.map(function(x){ return pct(x,"read"); }).filter(function(x){ return x!=null; });
     var avg=function(a){ return a.length?Math.round(a.reduce(function(p,q){ return p+q; },0)/a.length)+"%":"—"; };
-    var vals={hours:(tot/60).toFixed(1)+" h",vocab:vocabDone+" studied"+(L.vocabTest?" · "+Math.round(100*L.vocabTest.s/L.vocabTest.t)+"% on test":""),listen:avg(ls),read:avg(rs),speak:L.speakingMin!=null?L.speakingMin+" min":"—",write:L.writingWords!=null?L.writingWords+" words":"—",grammar:L.ex&&L.ex.g?L.ex.g.s+"/"+L.ex.g.t+" on test":"—",tefest:(function(){ var e=miniMockEstimate(d); return "L "+e.l+" · R "+e.r+" · W "+e.w+" · S "+e.s; })()};
+    var vals={hours:(tot/60).toFixed(1)+" h",vocab:vocabDone+" studied"+(L.vocabTest?" · "+Math.round(100*L.vocabTest.s/L.vocabTest.t)+"% on test":""),listen:avg(ls),read:avg(rs),speak:L.speakingMin!=null?L.speakingMin+" min":"—",write:L.writingWords!=null?L.writingWords+" words":"—",grammar:L.ex&&L.ex.g?L.ex.g.s+"/"+L.ex.g.t+" on test":"—",gate:(function(){ var g=tefGate(); if(!g.count) return "No full mocks logged on the TEF page yet"; return g.last.map(function(x){ var m=mockMin(x[1]); return "NCLC "+(m==null?"—":m); }).join(" · ")+(g.ok?" · ready to book":" · not yet"); })(),tefest:(function(){ var e=miniMockEstimate(d); return "L "+e.l+" · R "+e.r+" · W "+e.w+" · S "+e.s; })()};
     var keys=(d.checkpoint&&d.checkpoint.keys)||["hours","vocab","listen","read","speak","write","grammar"];
     keys.forEach(function(k,i){ var el=$("#kpi-"+i); if(el) el.textContent=vals[k]||"—"; }); }
   var te=$("#tefEst"); if(te){ var e=miniMockEstimate(d); te.innerHTML='Listening ≈ NCLC '+e.l+' · Reading ≈ NCLC '+e.r+' · Writing ≈ NCLC '+e.w+' · Speaking ≈ NCLC '+e.s; }
