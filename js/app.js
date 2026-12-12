@@ -1,7 +1,7 @@
 /* Cahier TEF app: offline-first UI. State lives on the device (localStorage) and syncs to a private GitHub file when online. */
 (function(){
 "use strict";
-var VERSION = "2.2.3";
+var VERSION = "2.2.4";
 var Core = window.CahierCore, DAYS = window.CAHIER_INDEX, PHASES = window.CAHIER_PHASES, PACKS = window.CahierPacks, CHECK = window.makeChecker([]);
 var BLOCKS = {
   lesson:[["vocab","Vocabulary","Vocabulaire",20],["grammar","Grammar","Grammaire",20],["listen","Listening","Compréhension orale",25],["read","Reading","Compréhension écrite",15],["speak","Speaking","Expression orale",20],["write","Writing","Expression écrite",15],["log","Review & log","Bilan",5]],

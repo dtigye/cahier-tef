@@ -1,6 +1,6 @@
 /* Cahier TEF service worker: keeps the whole app on the device so it opens with no internet.
    Bump VERSION on every release; the app then offers an "Update" button. */
-const VERSION = "2.2.3";
+const VERSION = "2.2.4";
 const CACHE = "cahier-tef-" + VERSION;
 const PACK_FILES = ["js/packs/p1.js", "js/packs/p2.js", "js/packs/p3.js", "js/packs/p4.js", "js/packs/p5.js", "js/packs/p6.js", "js/packs/p7.js", "js/packs/p8.js", "js/packs/p9.js", "js/packs/c1.js"];
 const FILES = ["./", "index.html", "manifest.webmanifest", "css/app.css", "js/index.js", "js/checker.js", "js/core.js", "js/app.js",
